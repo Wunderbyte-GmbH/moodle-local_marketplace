@@ -64,6 +64,7 @@ $string['marketplace:manageprovider'] = 'Eigene Anbieterdaten verwalten';
 $string['marketplace:viewtaxdata'] = 'DAC7-Steuerdaten der Anbieter ansehen';
 $string['messageprovider:stripeinfoneeded'] = 'Stripe braucht weitere Angaben von einem Anbieter';
 $string['noproviders'] = 'Es gibt noch keine Anbieter.';
+$string['notpurchasable_reasons'] = 'Derzeit nicht buchbar: {$a}. Diesen Grund sehen nur Anbieter und Admins.';
 $string['onboarding_continue'] = 'Bei Stripe fortsetzen';
 $string['onboarding_dashboard'] = 'Stripe-Dashboard öffnen';
 $string['onboarding_disconnect'] = 'Online-Zahlung ausschalten';

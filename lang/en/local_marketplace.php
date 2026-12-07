@@ -64,6 +64,7 @@ $string['marketplace:manageprovider'] = 'Manage the own provider data';
 $string['marketplace:viewtaxdata'] = 'View DAC7 tax data of providers';
 $string['messageprovider:stripeinfoneeded'] = 'Stripe needs more data from a provider';
 $string['noproviders'] = 'There are no providers yet.';
+$string['notpurchasable_reasons'] = 'Currently not bookable: {$a}. Only people who manage the provider see this reason.';
 $string['onboarding_continue'] = 'Continue at Stripe';
 $string['onboarding_dashboard'] = 'Open Stripe dashboard';
 $string['onboarding_disconnect'] = 'Switch online payment off';

@@ -19,6 +19,7 @@ namespace local_marketplace;
 use local_marketplace\local\commission;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
+use local_marketplace\local\sell_check;
 use local_shopping_cart\hook\booking_fee_allowed;
 use local_shopping_cart\hook\context_costcenter;
 use local_shopping_cart\hook\fixed_item_costcenter;
@@ -30,6 +31,7 @@ use local_shopping_cart\hook\seller_tax_profile;
 use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_stripeconnect\hook\application_fee;
 use local_stripeconnect\local\account_settings;
+use mod_booking\hook\option_purchasable;
 
 /**
  * Answers the seller hooks of local_shopping_cart from the provider table.
@@ -178,7 +180,14 @@ final class hook_callbacks {
         if ($hook->component !== 'local_shopping_cart' || !ctype_digit($hook->itemid)) {
             return;
         }
-        if (!provider::get_by_paymentaccount($hook->paymentaccountid)) {
+        $provider = provider::get_by_paymentaccount($hook->paymentaccountid);
+        if (!$provider) {
+            return;
+        }
+        // The cart may have been filled before the provider was blocked (#2642).
+        $reasons = sell_check::reasons($provider);
+        if ($reasons !== []) {
+            $hook->refuse('provider cannot sell: ' . implode(', ', $reasons));
             return;
         }
         $commissions = commission::for_cart((int)$hook->itemid, $hook->paymentaccountid);
@@ -186,5 +195,49 @@ final class hook_callbacks {
             return;
         }
         $hook->set_fee(min(array_sum($commissions), commission::cents($hook->amount)));
+    }
+
+    /** @var array<int, string[]|null> Reasons per course why its provider cannot sell, null without provider. */
+    private static array $sellreasons = [];
+
+    /**
+     * Blocks booking options of a provider who cannot sell (#2642).
+     *
+     * Customers see the general text; people who manage the provider also see the reasons.
+     *
+     * @param option_purchasable $hook
+     */
+    public static function option_purchasable(option_purchasable $hook): void {
+        $courseid = provider_service::course_of_item('mod_booking', 'option', $hook->optionid, $hook->context);
+        if (!$courseid) {
+            return;
+        }
+        if (!array_key_exists($courseid, self::$sellreasons)) {
+            $provider = provider::get_by_course($courseid);
+            self::$sellreasons[$courseid] = $provider ? sell_check::reasons($provider) : null;
+        }
+        $reasons = self::$sellreasons[$courseid];
+        if (!$reasons) {
+            return;
+        }
+
+        $coursecontext = \context_course::instance($courseid);
+        $userid = $hook->userid ?: null;
+        if (
+            has_capability('local/marketplace:manageprovider', $coursecontext, $userid)
+            || has_capability('local/marketplace:manageall', \context_system::instance(), $userid)
+        ) {
+            $texts = array_map(fn(string $reason) => get_string('reason_' . $reason, 'local_marketplace'), $reasons);
+            $hook->set_not_purchasable(get_string('notpurchasable_reasons', 'local_marketplace', implode(', ', $texts)));
+        } else {
+            $hook->set_not_purchasable();
+        }
+    }
+
+    /**
+     * Forgets the provider states read in this request (for tests and long-running scripts).
+     */
+    public static function reset_caches(): void {
+        self::$sellreasons = [];
     }
 }

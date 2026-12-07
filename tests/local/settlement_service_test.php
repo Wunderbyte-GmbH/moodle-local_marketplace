@@ -69,10 +69,29 @@ final class settlement_service_test extends \advanced_testcase {
         set_config('commissionfixed', '0.50', 'local_marketplace');
         $course = $this->getDataGenerator()->create_course();
         $this->provider = provider_service::create((int)$course->id, (object)['legalname' => 'Anna Muster', 'country' => 'AT']);
+        $this->provider->set('status', provider::STATUS_ACTIVE);
+        $this->provider->set('transfersactive', 1);
+        $this->provider->set('payoutsenabled', 1);
+        $this->provider->update();
         $this->accountid = (int)$this->provider->get('paymentaccountid');
         $settings = account_settings::load($this->accountid);
         $settings->set_mode(account_settings::MODE_EXPRESS);
         $this->customer = $this->getDataGenerator()->create_user();
+    }
+
+    /**
+     * A provider who cannot sell anymore gets no Express checkout, even with a filled cart (#2642).
+     */
+    public function test_application_fee_refused_when_provider_cannot_sell(): void {
+        $optionid = $this->create_booking_option(time() + DAYSECS);
+        $this->add_cart_row('local_shopping_cart_history', 25, 'mod_booking', 'option', ['itemid' => $optionid]);
+        $this->provider->set('status', provider::STATUS_SUSPENDED);
+        $this->provider->update();
+
+        $hook = $this->ask_fee(25);
+
+        $this->assertSame('provider cannot sell: notactive', $hook->get_refusal());
+        $this->assertFalse($hook->has_fee());
     }
 
     /**
