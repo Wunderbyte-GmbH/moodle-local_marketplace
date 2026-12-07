@@ -49,5 +49,11 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120703, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026120705) {
+        // Enrol existing contact persons with the role "Provider".
+        \local_marketplace\local\contact_enrolment::sync_all();
+        upgrade_plugin_savepoint(true, 2026120705, 'local', 'marketplace');
+    }
+
     return true;
 }

@@ -104,14 +104,19 @@ final class provider_service {
             }
         }
 
+        $formeruserid = 0;
         if ($admin && empty($data->id)) {
             $provider = self::create((int)$data->courseid, $values);
         } else {
             $provider = new provider((int)$data->id);
+            $formeruserid = (int)$provider->get('userid');
             foreach ($values as $field => $value) {
                 $provider->set($field, $value);
             }
             $provider->update();
+        }
+        if ($admin) {
+            contact_enrolment::sync($provider, $formeruserid);
         }
 
         $taxdata = new stdClass();
