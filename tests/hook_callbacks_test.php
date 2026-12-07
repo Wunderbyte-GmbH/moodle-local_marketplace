@@ -94,6 +94,20 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * Options created outside the form (here: the generator, like an import) are still sold through the provider.
+     */
+    public function test_option_is_sold_through_provider_account(): void {
+        $this->assertSame(
+            (int)$this->providera->get('paymentaccountid'),
+            seller_account::item_paymentaccountid('mod_booking', 'option', $this->optiona)
+        );
+        $this->assertSame(
+            (int)$this->providerb->get('paymentaccountid'),
+            seller_account::item_paymentaccountid('mod_booking', 'option', $this->optionb)
+        );
+    }
+
+    /**
      * A duplicated option in another provider's course cannot be paid to the original provider.
      */
     public function test_duplicated_option_cannot_use_other_provider_account(): void {

@@ -87,7 +87,9 @@ final class sell_check {
         if (!$account || !$account->get('enabled') || $account->get('archived')) {
             $reasons[] = self::REASON_ACCOUNT;
         } else if (account_settings::load((int)$provider->get('paymentaccountid'))->is_express()) {
-            if (!$provider->get('transfersactive') || !$provider->get('payoutsenabled')) {
+            // Express not ready only switches online payment off; another payment type (#2909, own PayPal) still sells.
+            $expressready = $provider->get('transfersactive') && $provider->get('payoutsenabled');
+            if (!$expressready && !self::has_enabled_gateway($account, 'stripe')) {
                 $reasons[] = self::REASON_STRIPE;
             }
         } else if (!self::has_enabled_gateway($account)) {
@@ -102,14 +104,15 @@ final class sell_check {
     }
 
     /**
-     * Whether the payment account has an enabled gateway (own PayPal or own mode).
+     * Whether the payment account has an enabled gateway (own PayPal, offline payment, Stripe).
      *
      * @param account $account
+     * @param string $except Gateway not to count.
      * @return bool
      */
-    private static function has_enabled_gateway(account $account): bool {
-        foreach ($account->get_gateways(false) as $gateway) {
-            if ($gateway->get('enabled')) {
+    private static function has_enabled_gateway(account $account, string $except = ''): bool {
+        foreach ($account->get_gateways(false) as $name => $gateway) {
+            if ($name !== $except && $gateway->get('enabled')) {
                 return true;
             }
         }

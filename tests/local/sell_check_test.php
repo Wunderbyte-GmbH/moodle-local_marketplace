@@ -121,6 +121,8 @@ final class sell_check_test extends \advanced_testcase {
      * Express providers need transfers and payouts enabled at Stripe.
      */
     public function test_express_needs_stripe_ready(): void {
+        global $DB;
+        $DB->set_field('payment_gateways', 'enabled', 0, ['accountid' => $this->provider->get('paymentaccountid')]);
         account_settings::load((int)$this->provider->get('paymentaccountid'))->set_mode(account_settings::MODE_EXPRESS);
         $this->assertSame([sell_check::REASON_STRIPE], sell_check::reasons($this->provider));
 
@@ -128,6 +130,15 @@ final class sell_check_test extends \advanced_testcase {
         $this->assertSame([sell_check::REASON_STRIPE], sell_check::reasons($this->provider));
 
         $this->provider->set('payoutsenabled', true);
+        $this->assertTrue(sell_check::can_sell($this->provider));
+    }
+
+    /**
+     * While Express is not ready, another enabled payment type (e.g. on-site payment) still lets the provider sell.
+     */
+    public function test_express_not_ready_with_other_payment_type(): void {
+        account_settings::load((int)$this->provider->get('paymentaccountid'))->set_mode(account_settings::MODE_EXPRESS);
+
         $this->assertTrue(sell_check::can_sell($this->provider));
     }
 

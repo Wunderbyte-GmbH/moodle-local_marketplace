@@ -50,5 +50,18 @@ if ($hassiteconfig) {
         '0',
         PARAM_FLOAT
     ));
+    // Payment account whose Stripe gateway holds the platform keys; copied to providers at onboarding (#2646).
+    $accounts = [0 => get_string('none')];
+    $systemaccounts = \core_payment\account::get_records(['contextid' => context_system::instance()->id, 'archived' => 0], 'name');
+    foreach ($systemaccounts as $account) {
+        $accounts[$account->get('id')] = format_string($account->get('name'));
+    }
+    $settings->add(new admin_setting_configselect(
+        'local_marketplace/platformaccountid',
+        get_string('platformaccountid', 'local_marketplace'),
+        get_string('platformaccountid_desc', 'local_marketplace'),
+        0,
+        $accounts
+    ));
     $ADMIN->add('local_marketplace', $settings);
 }
