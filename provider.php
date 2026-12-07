@@ -69,6 +69,10 @@ $form = new provider_form($PAGE->url, [
 
 if ($provider) {
     $values = $provider->to_record();
+    if (empty($values->userid)) {
+        // An empty autocomplete shows "None"; 0 would show as a selected value "0".
+        $values->userid = '';
+    }
     if ($canviewtaxdata && ($taxdata = taxdata_store::read((int)$provider->get('id')))) {
         foreach (['tin', 'tincountry', 'dateofbirth', 'registrationnumber'] as $field) {
             $values->$field = $taxdata->$field;

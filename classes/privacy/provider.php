@@ -59,6 +59,9 @@ class provider implements
             'dateofbirth' => 'privacy:metadata:taxdata:dateofbirth',
             'registrationnumber' => 'privacy:metadata:taxdata:registrationnumber',
         ], 'privacy:metadata:taxdata');
+        $collection->add_database_table('local_marketplace_settlement_entry', [
+            'usermodified' => 'privacy:metadata:settlemententry:usermodified',
+        ], 'privacy:metadata:settlemententry');
         return $collection;
     }
 

@@ -63,5 +63,20 @@ if ($hassiteconfig) {
         0,
         $accounts
     ));
+    // Commission on Express sales until plans exist (#2648, #2647).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/commissionpct',
+        get_string('commissionpct', 'local_marketplace'),
+        get_string('commissionpct_desc', 'local_marketplace'),
+        '0',
+        PARAM_FLOAT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/commissionfixed',
+        get_string('commissionfixed', 'local_marketplace'),
+        get_string('commissionfixed_desc', 'local_marketplace'),
+        '0',
+        PARAM_FLOAT
+    ));
     $ADMIN->add('local_marketplace', $settings);
 }

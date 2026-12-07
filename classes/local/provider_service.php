@@ -98,8 +98,10 @@ final class provider_service {
                 $values->$field = is_string($data->$field) ? trim($data->$field) : $data->$field;
             }
         }
-        if (property_exists($values, 'planvaliduntil')) {
-            $values->planvaliduntil = (int)$values->planvaliduntil;
+        foreach (['planvaliduntil', 'userid'] as $field) {
+            if (property_exists($values, $field)) {
+                $values->$field = (int)$values->$field;
+            }
         }
 
         if ($admin && empty($data->id)) {

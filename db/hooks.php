@@ -43,3 +43,8 @@ foreach (
         'callback' => [\local_marketplace\hook_callbacks::class, $name],
     ];
 }
+
+$callbacks[] = [
+    'hook' => \local_stripeconnect\hook\application_fee::class,
+    'callback' => [\local_marketplace\hook_callbacks::class, 'application_fee'],
+];

@@ -29,4 +29,8 @@ $observers = [
         'eventname' => '\local_stripeconnect\event\connected_account_updated',
         'callback' => '\local_marketplace\observer::connected_account_updated',
     ],
+    [
+        'eventname' => '\local_shopping_cart\event\checkout_completed',
+        'callback' => '\local_marketplace\observer::checkout_completed',
+    ],
 ];

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/marketplace/db" VERSION="20261202" COMMENT="XMLDB file for Moodle local/marketplace"
+<XMLDB PATH="local/marketplace/db" VERSION="20261207" COMMENT="XMLDB file for Moodle local/marketplace"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -66,6 +66,56 @@
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="providerid" TYPE="foreign-unique" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_marketplace_settlement" COMMENT="Provider share of one sold ledger item and when it may be paid out (#2648)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="ledgerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Sold item in local_shopping_cart_ledger"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="accountid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Core payment account paid to"/>
+        <FIELD NAME="identifier" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Cart identifier of the purchase"/>
+        <FIELD NAME="stripepaymentid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Row of local_stripeconnect_payment (charge, transfer, application fee ids), express only"/>
+        <FIELD NAME="mode" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="express (paid through the platform) or direct (own payment provider, offline)"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Plan at the time of sale, empty until plans exist (#2647)"/>
+        <FIELD NAME="commissionpct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Snapshot: commission percentage"/>
+        <FIELD NAME="commissionfixed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Snapshot: fixed commission per item in cents"/>
+        <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="gross" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Price before discount in cents"/>
+        <FIELD NAME="discount" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Discount in cents"/>
+        <FIELD NAME="tax" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Tax contained in the price in cents"/>
+        <FIELD NAME="commission" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Share of the application fee in cents"/>
+        <FIELD NAME="providershare" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="gross - discount - commission in cents"/>
+        <FIELD NAME="stripefee" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe processing fee in cents, informational, borne by the platform"/>
+        <FIELD NAME="duedate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Earliest payout: max(option canceluntil, customer deadline, option start)"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, released, refunded, disputed, cancelled"/>
+        <FIELD NAME="payoutid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Payout that included it (#2649)"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="ledgerid" UNIQUE="true" FIELDS="ledgerid"/>
+        <INDEX NAME="status-duedate" UNIQUE="false" FIELDS="status, duedate"/>
+        <INDEX NAME="identifier" UNIQUE="false" FIELDS="identifier"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_marketplace_settlement_entry" COMMENT="Append-only money movements per settlement; balances are sums">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="settlementid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="type" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="sale, commission, refund, commission_refund, reversal, payout, dispute, dispute_won, debt, debt_offset"/>
+        <FIELD NAME="amount" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Signed amount in cents, seen from the provider"/>
+        <FIELD NAME="reference" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe refund, reversal, payout or dispute id"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="settlementid" TYPE="foreign" FIELDS="settlementid" REFTABLE="local_marketplace_settlement" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
   </TABLES>

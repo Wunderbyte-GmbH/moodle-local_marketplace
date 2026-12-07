@@ -69,6 +69,7 @@ class provider_form extends \moodleform {
                 'noselectionstring' => get_string('none'),
             ]);
             $mform->setType('userid', PARAM_INT);
+            $mform->setDefault('userid', '');
 
             $mform->addElement('text', 'costcenter', get_string('costcenter', 'local_marketplace'));
             $mform->setType('costcenter', PARAM_TEXT);

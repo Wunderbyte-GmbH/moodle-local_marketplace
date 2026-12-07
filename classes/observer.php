@@ -18,6 +18,7 @@ namespace local_marketplace;
 
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\provider;
+use local_marketplace\local\settlement_service;
 
 /**
  * Event observers of local_marketplace.
@@ -43,5 +44,17 @@ final class observer {
             (bool)$event->other['payoutsenabled'],
             (array)($event->other['requirementsdue'] ?? [])
         );
+    }
+
+    /**
+     * Records the settlement of a sold item of a provider (#2648).
+     *
+     * @param \local_shopping_cart\event\checkout_completed $event
+     */
+    public static function checkout_completed(\local_shopping_cart\event\checkout_completed $event): void {
+        $ledgerid = (int)($event->other['ledgerid'] ?? 0);
+        if ($ledgerid > 0) {
+            \core\di::get(settlement_service::class)->record_sale($ledgerid);
+        }
     }
 }

@@ -16,6 +16,7 @@
 
 namespace local_marketplace;
 
+use local_marketplace\local\commission;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
 use local_shopping_cart\hook\booking_fee_allowed;
@@ -27,6 +28,7 @@ use local_shopping_cart\hook\seller_display_name;
 use local_shopping_cart\hook\seller_legal_data;
 use local_shopping_cart\hook\seller_tax_profile;
 use local_shopping_cart\hook\validate_item_paymentaccount;
+use local_stripeconnect\hook\application_fee;
 use local_stripeconnect\local\account_settings;
 
 /**
@@ -163,5 +165,26 @@ final class hook_callbacks {
         if ($provider && !account_settings::load($hook->paymentaccountid)->is_express()) {
             $hook->disallow();
         }
+    }
+
+    /**
+     * Commission of an Express checkout of a provider cart (#2648); the platform booking fee counts in full.
+     *
+     * No answer for other payables or an unknown cart, so local_stripeconnect refuses the checkout (fail closed).
+     *
+     * @param application_fee $hook
+     */
+    public static function application_fee(application_fee $hook): void {
+        if ($hook->component !== 'local_shopping_cart' || !ctype_digit($hook->itemid)) {
+            return;
+        }
+        if (!provider::get_by_paymentaccount($hook->paymentaccountid)) {
+            return;
+        }
+        $commissions = commission::for_cart((int)$hook->itemid, $hook->paymentaccountid);
+        if ($commissions === []) {
+            return;
+        }
+        $hook->set_fee(min(array_sum($commissions), commission::cents($hook->amount)));
     }
 }
