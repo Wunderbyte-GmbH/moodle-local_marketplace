@@ -1,0 +1,105 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Tests for the privacy provider of local_marketplace.
+ *
+ * @package    local_marketplace
+ * @category   test
+ * @copyright  2026 Wunderbyte GmbH
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+declare(strict_types=1);
+
+namespace local_marketplace\privacy;
+
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\writer;
+use core_privacy\tests\provider_testcase;
+use local_marketplace\local\provider as marketplace_provider;
+use local_marketplace\local\provider_service;
+use local_marketplace\local\taxdata_store;
+use PHPUnit\Framework\Attributes\CoversClass;
+
+/**
+ * Tests for the privacy provider.
+ */
+#[CoversClass(provider::class)]
+final class provider_test extends provider_testcase {
+    /** @var \stdClass Contact person. */
+    private \stdClass $user;
+
+    /** @var \context_course Provider course. */
+    private \context_course $context;
+
+    /** @var marketplace_provider */
+    private marketplace_provider $provider;
+
+    /**
+     * A provider with a contact person and DAC7 data.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->context = \context_course::instance($course->id);
+        $this->provider = provider_service::create((int)$course->id, (object)[
+            'legalname' => 'Anna Muster',
+            'email' => 'anna@example.com',
+            'userid' => $this->user->id,
+        ]);
+        taxdata_store::save((int)$this->provider->get('id'), (object)['tin' => 'AT-123', 'dateofbirth' => '1990-05-01']);
+    }
+
+    /**
+     * The contact person's data is found in the provider course.
+     */
+    public function test_contexts_and_users(): void {
+        $contextids = provider::get_contexts_for_userid((int)$this->user->id)->get_contextids();
+        $this->assertSame([$this->context->id], array_map('intval', $contextids));
+
+        $userlist = new \core_privacy\local\request\userlist($this->context, 'local_marketplace');
+        provider::get_users_in_context($userlist);
+        $this->assertSame([(int)$this->user->id], array_map('intval', $userlist->get_userids()));
+    }
+
+    /**
+     * The export contains the provider data and the decrypted DAC7 data.
+     */
+    public function test_export(): void {
+        $this->export_context_data_for_user((int)$this->user->id, $this->context, 'local_marketplace');
+
+        $data = writer::with_context($this->context)->get_data([get_string('pluginname', 'local_marketplace')]);
+        $this->assertSame('Anna Muster', $data->legalname);
+        $this->assertSame('AT-123', $data->taxdata['tin']);
+    }
+
+    /**
+     * Deleting removes the DAC7 data, the e-mail and the link to the person; the legal name stays for invoices.
+     */
+    public function test_delete_for_user(): void {
+        provider::delete_data_for_user(new approved_contextlist($this->user, 'local_marketplace', [$this->context->id]));
+
+        $this->provider->read();
+        $this->assertSame(0, (int)$this->provider->get('userid'));
+        $this->assertSame('', (string)$this->provider->get('email'));
+        $this->assertSame('Anna Muster', $this->provider->get('legalname'));
+        $this->assertNull(taxdata_store::read_unchecked((int)$this->provider->get('id')));
+    }
+}

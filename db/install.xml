@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="local/marketplace/db" VERSION="20261202" COMMENT="XMLDB file for Moodle local/marketplace"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="local_marketplace_provider" COMMENT="Providers (sellers) of the marketplace: one course, one payment account, one cost center each">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Provider course"/>
+        <FIELD NAME="paymentaccountid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Core payment account of the provider (seller key)"/>
+        <FIELD NAME="costcenter" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Cost center of the provider's items"/>
+        <FIELD NAME="invoiceprefix" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Prefix of the provider's invoice numbers"/>
+        <FIELD NAME="invoicestart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="First invoice number"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Contact person (user) of the provider, 0 if none"/>
+        <FIELD NAME="businesstype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="individual" SEQUENCE="false" COMMENT="individual or company"/>
+        <FIELD NAME="legalname" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="legalform" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="street" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="postcode" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="city" TYPE="char" LENGTH="120" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="country" TYPE="char" LENGTH="2" NOTNULL="false" SEQUENCE="false" COMMENT="ISO 3166 alpha-2"/>
+        <FIELD NAME="email" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="vatstatus" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="standard" SEQUENCE="false" COMMENT="standard, smallbusiness or notregistered"/>
+        <FIELD NAME="vatid" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="vatidvalidated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the VAT ID was validated, 0 if not"/>
+        <FIELD NAME="vatnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Legal note on the VAT status for receipts"/>
+        <FIELD NAME="brandcolor" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Brand colour for receipts"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Plan (#2647)"/>
+        <FIELD NAME="planvaliduntil" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 = no end"/>
+        <FIELD NAME="transfersactive" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Stripe status cache (#2646)"/>
+        <FIELD NAME="payoutsenabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Stripe status cache (#2646)"/>
+        <FIELD NAME="requirementsdue" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe status cache, JSON list"/>
+        <FIELD NAME="stripesynced" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time of the last Stripe status sync"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, active, suspended or closed"/>
+        <FIELD NAME="suspendedreason" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="termsversion" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Version of the accepted provider terms"/>
+        <FIELD NAME="termsaccepted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the terms were accepted"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="courseid" TYPE="foreign-unique" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="paymentaccountid" TYPE="foreign-unique" FIELDS="paymentaccountid" REFTABLE="payment_accounts" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="costcenter" UNIQUE="true" FIELDS="costcenter"/>
+        <INDEX NAME="invoiceprefix" UNIQUE="true" FIELDS="invoiceprefix"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_marketplace_provider_taxdata" COMMENT="DAC7 data of a provider; TIN and date of birth encrypted">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="tin" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Tax identification number, encrypted"/>
+        <FIELD NAME="tincountry" TYPE="char" LENGTH="2" NOTNULL="false" SEQUENCE="false" COMMENT="Issuing country of the TIN"/>
+        <FIELD NAME="dateofbirth" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Date of birth (YYYY-MM-DD), encrypted"/>
+        <FIELD NAME="registrationnumber" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Business registration number"/>
+        <FIELD NAME="propertyaddress" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Address of rented property, if any"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign-unique" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>
