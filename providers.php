@@ -54,6 +54,7 @@ $table->head = [
     get_string('invoiceprefix', 'local_marketplace'),
     get_string('status', 'local_marketplace'),
     get_string('cansell', 'local_marketplace'),
+    get_string('statement', 'local_marketplace'),
 ];
 foreach ($providers as $provider) {
     $reasons = sell_check::reasons($provider);
@@ -71,6 +72,10 @@ foreach ($providers as $provider) {
         s($provider->get('invoiceprefix')),
         get_string('status_' . $provider->get('status'), 'local_marketplace'),
         $cansell,
+        html_writer::link(
+            new moodle_url('/local/marketplace/statement.php', ['courseid' => $course->id]),
+            get_string('statement_open', 'local_marketplace')
+        ),
     ];
 }
 echo html_writer::table($table);

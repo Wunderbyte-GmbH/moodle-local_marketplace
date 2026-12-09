@@ -52,6 +52,14 @@ function local_marketplace_extend_navigation_course(navigation_node $navigation,
         'local_marketplace_onlinepayment',
         new pix_icon('i/payment', '')
     );
+    $navigation->add(
+        get_string('statement', 'local_marketplace'),
+        new moodle_url('/local/marketplace/statement.php', ['courseid' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'local_marketplace_statement',
+        new pix_icon('i/report', '')
+    );
     if (has_capability('local/shopping_cart:editcoupons', $context)) {
         $navigation->add(
             get_string('coupons', 'local_marketplace'),
