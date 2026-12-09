@@ -35,4 +35,14 @@ $tasks = [
         'dayofweek' => '*',
         'month' => '*',
     ],
+    // Reads the Stripe status of providers whose onboarding is not ready yet (#2905), every hour.
+    [
+        'classname' => 'local_marketplace\task\refresh_onboarding',
+        'blocking' => 0,
+        'minute' => '17',
+        'hour' => '*',
+        'day' => '*',
+        'dayofweek' => '*',
+        'month' => '*',
+    ],
 ];

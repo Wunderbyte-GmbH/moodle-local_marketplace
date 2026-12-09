@@ -169,6 +169,35 @@ final class onboarding_service {
     }
 
     /**
+     * Reads the status of every provider whose Express onboarding is not ready yet (hourly task).
+     *
+     * Heals a lost or overtaken account.updated, so a provider Stripe has enabled does not wait for the next visit
+     * of the onboarding page (#2905). One failing provider does not stop the others.
+     *
+     * @return int Providers read.
+     */
+    public function refresh_pending(): int {
+        $providers = provider::get_records_select(
+            'status <> :closed AND (transfersactive = 0 OR payoutsenabled = 0)',
+            ['closed' => provider::STATUS_CLOSED],
+            'id'
+        );
+        $count = 0;
+        foreach ($providers as $provider) {
+            if ($this->state($provider) !== self::STATE_PENDING) {
+                continue;
+            }
+            try {
+                $this->refresh($provider);
+                $count++;
+            } catch (moodle_exception $e) {
+                mtrace('Provider ' . $provider->get('id') . ': ' . $e->getMessage() . ' ' . ($e->debuginfo ?? ''));
+            }
+        }
+        return $count;
+    }
+
+    /**
      * Stores the Stripe facts on the provider and switches the Stripe gateway accordingly.
      *
      * Fires provider_onboarded when online payment becomes ready and notifies the provider when Stripe needs data.
@@ -187,7 +216,9 @@ final class onboarding_service {
         array $businessdata = []
     ): void {
         $wasready = self::is_ready($provider);
-        $oldrequirements = json_decode((string)$provider->get('requirementsdue'), true) ?: [];
+        // Readable topics instead of Stripe field names; v1 (webhook) and v2 (status read) give the same (#2905).
+        $requirementsdue = requirement_topics::from_stripe($requirementsdue);
+        $oldrequirements = requirement_topics::from_stripe(json_decode((string)$provider->get('requirementsdue'), true) ?: []);
 
         $provider->set('transfersactive', $transfersactive);
         $provider->set('payoutsenabled', $payoutsenabled);
@@ -326,7 +357,7 @@ final class onboarding_service {
      * Tells the provider's contact person that Stripe needs more data.
      *
      * @param provider $provider
-     * @param string[] $requirements
+     * @param string[] $requirements Topics (requirement_topics).
      */
     private function notify_requirements(provider $provider, array $requirements): void {
         $url = new moodle_url('/local/marketplace/onboarding.php', ['courseid' => $provider->get('courseid')]);
@@ -336,7 +367,11 @@ final class onboarding_service {
         $message->userfrom = \core_user::get_noreply_user();
         $message->userto = (int)$provider->get('userid');
         $message->subject = get_string('stripeinfoneeded_subject', 'local_marketplace');
-        $message->fullmessage = get_string('stripeinfoneeded_body', 'local_marketplace', implode(', ', $requirements));
+        $message->fullmessage = get_string(
+            'stripeinfoneeded_body',
+            'local_marketplace',
+            implode(', ', requirement_topics::names($requirements))
+        );
         $message->fullmessageformat = FORMAT_PLAIN;
         $message->fullmessagehtml = '';
         $message->smallmessage = $message->subject;

@@ -25,6 +25,7 @@
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_terms;
+use local_marketplace\local\requirement_topics;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -143,7 +144,7 @@ if (provider_terms::current_version() !== '') {
 
 if ($state === onboarding_service::STATE_PENDING && $requirements) {
     echo html_writer::tag('p', get_string('onboarding_requirements', 'local_marketplace'));
-    echo html_writer::alist(array_map('s', $requirements));
+    echo html_writer::alist(array_map('s', requirement_topics::names($requirements)));
 }
 
 if (!onboarding_service::is_eea((string)$provider->get('country'))) {

@@ -199,13 +199,33 @@ final class onboarding_service_test extends \advanced_testcase {
         $this->service()->apply_status($this->provider, true, true, []);
         $sink = $this->redirectMessages();
 
-        $this->service()->apply_status($this->provider, true, false, ['Bank account']);
+        $this->service()->apply_status($this->provider, true, false, ['external_account']);
 
         $this->assertEquals(0, $this->stripe_gateway()->get('enabled'));
         $messages = $sink->get_messages();
         $this->assertCount(1, $messages);
         $this->assertEquals($this->contact->id, $messages[0]->useridto);
-        $this->assertStringContainsString('Bank account', $messages[0]->fullmessage);
+        $this->assertStringContainsString(get_string('requirement_bankaccount', 'local_marketplace'), $messages[0]->fullmessage);
+        $this->assertStringNotContainsString('external_account', $messages[0]->fullmessage);
+        $this->provider->read();
+        $this->assertSame('["bankaccount"]', $this->provider->get('requirementsdue'));
+    }
+
+    /**
+     * The same needs named by the webhook (v1 fields) and the status read (v2 names) send no second mail (#2905).
+     */
+    public function test_requirements_from_both_sources_mail_once(): void {
+        $this->respond_account_created();
+        $this->service()->start($this->provider, new \moodle_url('/return'), new \moodle_url('/refresh'));
+        $sink = $this->redirectMessages();
+
+        $this->service()->apply_status($this->provider, false, false, ['representative.verification.document', 'company.tax_id']);
+        $this->service()->apply_status($this->provider, false, false, [
+            'person.documents.primary_verification',
+            'identity.business_details.id_numbers',
+        ]);
+
+        $this->assertCount(1, $sink->get_messages());
     }
 
     /**
@@ -243,6 +263,12 @@ final class onboarding_service_test extends \advanced_testcase {
             ]]]],
             'identity' => ['country' => 'at', 'entity_type' => 'company', 'business_details' => ['registered_name' => 'Anna GmbH']],
         ]);
+        $this->http->respond('GET', '/v1/accounts/acct_1Anna', [
+            'id' => 'acct_1Anna',
+            'object' => 'account',
+            'capabilities' => ['transfers' => 'active'],
+            'payouts_enabled' => true,
+        ]);
         $this->http->respond('GET', '/v1/balance_settings', ['object' => 'balance_settings']);
 
         $this->service()->refresh($this->provider);
@@ -251,6 +277,55 @@ final class onboarding_service_test extends \advanced_testcase {
         $this->assertSame(onboarding_service::STATE_READY, $this->service()->state($this->provider));
         $this->assertSame('Anna GmbH', $this->provider->get('legalname'));
         $this->assertGreaterThan(0, (int)$this->provider->get('stripesynced'));
+    }
+
+    /**
+     * The hourly task reads providers still waiting for Stripe; ready ones are not read again (#2905).
+     */
+    public function test_refresh_pending_reads_providers_not_ready(): void {
+        $this->respond_account_created();
+        $this->service()->start($this->provider, new \moodle_url('/return'), new \moodle_url('/refresh'));
+        $this->respond_status(true);
+
+        $this->assertSame(1, $this->service()->refresh_pending());
+
+        $this->provider->read();
+        $this->assertSame(onboarding_service::STATE_READY, $this->service()->state($this->provider));
+        $this->assertSame(0, $this->service()->refresh_pending());
+        $this->assertCount(1, $this->http->requests_to('GET', '/v1/accounts/acct_1Anna'));
+    }
+
+    /**
+     * Providers without Express account or with online payment switched off are not read.
+     */
+    public function test_refresh_pending_skips_other_states(): void {
+        $this->assertSame(0, $this->service()->refresh_pending());
+
+        $this->respond_account_created();
+        $this->service()->start($this->provider, new \moodle_url('/return'), new \moodle_url('/refresh'));
+        $this->service()->disconnect($this->provider);
+
+        $this->assertSame(0, $this->service()->refresh_pending());
+        $this->assertCount(0, $this->http->requests_to('GET', '/v1/accounts/acct_1Anna'));
+    }
+
+    /**
+     * A Stripe error is logged and does not stop the task.
+     */
+    public function test_refresh_pending_survives_errors(): void {
+        $this->respond_account_created();
+        $this->service()->start($this->provider, new \moodle_url('/return'), new \moodle_url('/refresh'));
+        $this->http->respond(
+            'GET',
+            self::ACCOUNTS . '/acct_1Anna',
+            new \Stripe\Exception\ApiConnectionException('Simulated network failure')
+        );
+        $this->expectOutputRegex('/Simulated network failure/');
+
+        $this->assertSame(0, $this->service()->refresh_pending());
+
+        $this->provider->read();
+        $this->assertSame(onboarding_service::STATE_PENDING, $this->service()->state($this->provider));
     }
 
     /**
@@ -287,6 +362,22 @@ final class onboarding_service_test extends \advanced_testcase {
             'account' => 'acct_1Anna',
             'url' => 'https://connect.stripe.com/setup/e/acct_1Anna/abc',
         ]);
+    }
+
+    /**
+     * Answers the status reads of acct_1Anna.
+     *
+     * @param bool $ready Transfers and payouts active.
+     */
+    private function respond_status(bool $ready): void {
+        $this->http->respond('GET', self::ACCOUNTS . '/acct_1Anna', ['id' => 'acct_1Anna', 'object' => 'v2.core.account']);
+        $this->http->respond('GET', '/v1/accounts/acct_1Anna', [
+            'id' => 'acct_1Anna',
+            'object' => 'account',
+            'capabilities' => ['transfers' => $ready ? 'active' : 'inactive'],
+            'payouts_enabled' => $ready,
+        ]);
+        $this->http->respond('GET', '/v1/balance_settings', ['object' => 'balance_settings']);
     }
 
     /**
