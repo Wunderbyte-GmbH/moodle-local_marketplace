@@ -17,6 +17,7 @@
 namespace local_marketplace;
 
 use local_marketplace\local\onboarding_service;
+use local_marketplace\local\payout_release;
 use local_marketplace\local\provider;
 use local_marketplace\local\settlement_service;
 
@@ -56,5 +57,37 @@ final class observer {
         if ($ledgerid > 0) {
             \core\di::get(settlement_service::class)->record_sale($ledgerid);
         }
+    }
+
+    /**
+     * A payout arrived at the provider's bank; payouts Stripe made itself are recorded (#2649).
+     *
+     * @param \local_stripeconnect\event\payout_paid $event
+     */
+    public static function payout_paid(\local_stripeconnect\event\payout_paid $event): void {
+        \core\di::get(payout_release::class)->paid(
+            (int)$event->other['paymentaccountid'],
+            (string)$event->other['payoutid'],
+            (int)$event->other['amount']
+        );
+    }
+
+    /**
+     * The bank returned a payout: its settlements are due again (#2649).
+     *
+     * @param \local_stripeconnect\event\payout_failed $event
+     */
+    public static function payout_failed(\local_stripeconnect\event\payout_failed $event): void {
+        $reason = trim(($event->other['failurecode'] ?? '') . ' ' . ($event->other['failuremessage'] ?? ''));
+        \core\di::get(payout_release::class)->failed((string)$event->other['payoutid'], $reason);
+    }
+
+    /**
+     * The cancellation deadline of a booking option changed: the due dates of its settlements follow (#2640, #2649).
+     *
+     * @param \mod_booking\event\bookingoption_canceluntil_changed $event
+     */
+    public static function canceluntil_changed(\mod_booking\event\bookingoption_canceluntil_changed $event): void {
+        settlement_service::refresh_duedates_for_option((int)$event->objectid);
     }
 }

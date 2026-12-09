@@ -46,11 +46,20 @@ final class settlement_service {
     /** @var string Held in the provider's Stripe balance. */
     public const STATUS_PENDING = 'pending';
 
+    /** @var string Included in a payout to the provider's bank account (#2649). */
+    public const STATUS_RELEASED = 'released';
+
     /** @var string Entry: price paid by the customer. */
     public const ENTRY_SALE = 'sale';
 
     /** @var string Entry: commission retained by the platform. */
     public const ENTRY_COMMISSION = 'commission';
+
+    /** @var string Entry: paid out to the bank (negative) or returned by the bank (positive) (#2649). */
+    public const ENTRY_PAYOUT = 'payout';
+
+    /** @var string Entry: small-payout fee taken from the provider's balance (negative) (#2649). */
+    public const ENTRY_PAYOUT_FEE = 'payout_fee';
 
     /** @var string Payment area of the shopping cart payable. */
     private const CART_AREA = 'main';
@@ -150,6 +159,201 @@ final class settlement_service {
     }
 
     /**
+     * Open amount of a settlement in cents: the sum of its entries.
+     *
+     * @param int $settlementid
+     * @return int
+     */
+    public static function net(int $settlementid): int {
+        global $DB;
+        return (int)$DB->get_field_sql(
+            'SELECT COALESCE(SUM(amount), 0) FROM {' . self::ENTRY_TABLE . '} WHERE settlementid = :id',
+            ['id' => $settlementid]
+        );
+    }
+
+    /**
+     * Due Express settlements of a provider that have money left or are just settled to 0 (e.g. by a fee), oldest first.
+     *
+     * The due date of each candidate is computed again first, so a later cancellation deadline that was not
+     * reported yet still holds the money back.
+     *
+     * @param int $providerid
+     * @return array<int, int> Settlement id => open amount in cents.
+     */
+    public static function due(int $providerid): array {
+        global $DB;
+        $now = time();
+        $candidates = $DB->get_records_select(
+            self::TABLE,
+            'providerid = :providerid AND mode = :mode AND status = :status AND duedate <= :now',
+            ['providerid' => $providerid, 'mode' => self::MODE_EXPRESS, 'status' => self::STATUS_PENDING, 'now' => $now],
+            'timecreated, id'
+        );
+        $due = [];
+        foreach ($candidates as $settlement) {
+            if (self::refresh_duedate($settlement) > $now) {
+                continue;
+            }
+            $net = self::net((int)$settlement->id);
+            if ($net >= 0) {
+                $due[(int)$settlement->id] = $net;
+            }
+        }
+        return $due;
+    }
+
+    /**
+     * Computes the due date of a pending settlement again and stores it if it changed.
+     *
+     * @param stdClass $settlement
+     * @return int The due date now valid.
+     */
+    public static function refresh_duedate(stdClass $settlement): int {
+        global $DB;
+        $ledger = $DB->get_record('local_shopping_cart_ledger', ['id' => $settlement->ledgerid]);
+        if (!$ledger) {
+            return (int)$settlement->duedate;
+        }
+        try {
+            $duedate = self::duedate($ledger);
+        } catch (\Throwable $e) {
+            // E.g. a deadline that depends on a missing semester: keep the stored date.
+            return (int)$settlement->duedate;
+        }
+        if ($duedate !== (int)$settlement->duedate) {
+            $DB->update_record(self::TABLE, (object)['id' => $settlement->id, 'duedate' => $duedate, 'timemodified' => time()]);
+        }
+        return $duedate;
+    }
+
+    /**
+     * Computes the due dates of the pending settlements of a booking option again, e.g. after its deadline changed.
+     *
+     * @param int $optionid
+     */
+    public static function refresh_duedates_for_option(int $optionid): void {
+        global $DB;
+        $settlements = $DB->get_records_sql(
+            'SELECT s.*
+               FROM {' . self::TABLE . '} s
+               JOIN {local_shopping_cart_ledger} l ON l.id = s.ledgerid
+              WHERE l.componentname = :component AND l.area = :area AND l.itemid = :optionid AND s.status = :status',
+            ['component' => 'mod_booking', 'area' => 'option', 'optionid' => $optionid, 'status' => self::STATUS_PENDING]
+        );
+        foreach ($settlements as $settlement) {
+            self::refresh_duedate($settlement);
+        }
+    }
+
+    /**
+     * Releases pending Express settlements of a provider into a payout, oldest first, while they are fully covered.
+     *
+     * @param int $providerid
+     * @param int $payoutid Row of local_marketplace_payout.
+     * @param string $reference Stripe payout id.
+     * @param int $amount Paid out amount in cents.
+     * @param bool $dueonly Only due settlements (our payouts) or all pending ones (payouts Stripe made itself).
+     * @return int Cents allocated to settlements.
+     */
+    public function release(int $providerid, int $payoutid, string $reference, int $amount, bool $dueonly): int {
+        global $DB;
+        if ($dueonly) {
+            $open = self::due($providerid);
+        } else {
+            $open = [];
+            $pending = $DB->get_records(
+                self::TABLE,
+                ['providerid' => $providerid, 'mode' => self::MODE_EXPRESS, 'status' => self::STATUS_PENDING],
+                'timecreated, id',
+                'id'
+            );
+            foreach (array_keys($pending) as $id) {
+                $net = self::net((int)$id);
+                if ($net > 0) {
+                    $open[(int)$id] = $net;
+                }
+            }
+        }
+        $allocated = 0;
+        foreach ($open as $id => $net) {
+            if ($allocated + $net > $amount) {
+                break;
+            }
+            $DB->update_record(self::TABLE, (object)[
+                'id' => $id,
+                'status' => self::STATUS_RELEASED,
+                'payoutid' => $payoutid,
+                'timemodified' => time(),
+            ]);
+            if ($net !== 0) {
+                $this->add_entry($id, self::ENTRY_PAYOUT, -$net, 0, $reference);
+            }
+            $allocated += $net;
+        }
+        return $allocated;
+    }
+
+    /**
+     * Releases the given settlements without payout, e.g. when the small-payout fee took their whole balance.
+     *
+     * @param int[] $ids Settlement ids.
+     * @param int $payoutid Row of local_marketplace_payout.
+     */
+    public function release_without_payout(array $ids, int $payoutid): void {
+        global $DB;
+        foreach ($ids as $id) {
+            $net = self::net((int)$id);
+            $DB->update_record(self::TABLE, (object)[
+                'id' => $id,
+                'status' => self::STATUS_RELEASED,
+                'payoutid' => $payoutid,
+                'timemodified' => time(),
+            ]);
+            if ($net !== 0) {
+                $this->add_entry((int)$id, self::ENTRY_PAYOUT, -$net, 0);
+            }
+        }
+    }
+
+    /**
+     * Records the small-payout fee on a settlement.
+     *
+     * @param int $settlementid
+     * @param int $fee Cents.
+     * @param string $reference Transfer reversal id.
+     */
+    public function add_payout_fee(int $settlementid, int $fee, string $reference): void {
+        $this->add_entry($settlementid, self::ENTRY_PAYOUT_FEE, -$fee, 0, $reference);
+    }
+
+    /**
+     * Opens the settlements of a payout again, e.g. when the bank returned it.
+     *
+     * @param int $payoutid Row of local_marketplace_payout.
+     * @param string $reference Stripe payout id.
+     */
+    public function reopen(int $payoutid, string $reference): void {
+        global $DB;
+        foreach ($DB->get_records(self::TABLE, ['payoutid' => $payoutid], 'id', 'id') as $settlement) {
+            $paidout = (int)$DB->get_field_sql(
+                'SELECT COALESCE(SUM(amount), 0) FROM {' . self::ENTRY_TABLE . '}
+                  WHERE settlementid = :id AND type = :type AND reference = :reference',
+                ['id' => $settlement->id, 'type' => self::ENTRY_PAYOUT, 'reference' => $reference]
+            );
+            $DB->update_record(self::TABLE, (object)[
+                'id' => $settlement->id,
+                'status' => self::STATUS_PENDING,
+                'payoutid' => null,
+                'timemodified' => time(),
+            ]);
+            if ($paidout !== 0) {
+                $this->add_entry((int)$settlement->id, self::ENTRY_PAYOUT, -$paidout, 0, $reference);
+            }
+        }
+    }
+
+    /**
      * Earliest payout: the latest of option canceluntil, the customer's deadline at purchase and the option start.
      *
      * @param stdClass $ledger Ledger row.
@@ -238,14 +442,15 @@ final class settlement_service {
      * @param string $type ENTRY_* constant.
      * @param int $amount Signed cents, seen from the provider.
      * @param int $userid Person who recorded it; 0 for automatic entries.
+     * @param string|null $reference Stripe id, e.g. the payout.
      */
-    private function add_entry(int $settlementid, string $type, int $amount, int $userid): void {
+    private function add_entry(int $settlementid, string $type, int $amount, int $userid, ?string $reference = null): void {
         global $DB;
         $DB->insert_record(self::ENTRY_TABLE, (object)[
             'settlementid' => $settlementid,
             'type' => $type,
             'amount' => $amount,
-            'reference' => null,
+            'reference' => $reference,
             'usermodified' => $userid,
             'timecreated' => time(),
         ]);

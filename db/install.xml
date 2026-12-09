@@ -118,5 +118,32 @@
         <KEY NAME="settlementid" TYPE="foreign" FIELDS="settlementid" REFTABLE="local_marketplace_settlement" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="local_marketplace_payout" COMMENT="Payouts to a provider's bank account (#2649)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="account" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Stripe Express account (acct_...)"/>
+        <FIELD NAME="stripepayoutid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe payout (po_...), empty until Stripe accepted it"/>
+        <FIELD NAME="amount" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Cents sent to the bank"/>
+        <FIELD NAME="fee" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Small-payout fee in cents, taken before the payout"/>
+        <FIELD NAME="feereference" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Transfer reversal (trr_...) that took the fee"/>
+        <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" DEFAULT="EUR" SEQUENCE="false"/>
+        <FIELD NAME="source" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="release" SEQUENCE="false" COMMENT="release (our task) or stripe_auto (paid out by Stripe itself)"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending, paid, failed, cancelled"/>
+        <FIELD NAME="attempts" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Failed attempts to create the payout"/>
+        <FIELD NAME="nextattempt" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="lasterror" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="stripepayoutid" UNIQUE="false" FIELDS="stripepayoutid"/>
+        <INDEX NAME="providerid-status" UNIQUE="false" FIELDS="providerid, status"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

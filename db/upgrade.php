@@ -55,5 +55,14 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120705, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026120706) {
+        // Payouts to providers (#2649).
+        $file = $CFG->dirroot . '/local/marketplace/db/install.xml';
+        if (!$dbman->table_exists('local_marketplace_payout')) {
+            $dbman->install_one_table_from_xmldb_file($file, 'local_marketplace_payout');
+        }
+        upgrade_plugin_savepoint(true, 2026120706, 'local', 'marketplace');
+    }
+
     return true;
 }

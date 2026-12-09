@@ -33,4 +33,16 @@ $observers = [
         'eventname' => '\local_shopping_cart\event\checkout_completed',
         'callback' => '\local_marketplace\observer::checkout_completed',
     ],
+    [
+        'eventname' => '\local_stripeconnect\event\payout_paid',
+        'callback' => '\local_marketplace\observer::payout_paid',
+    ],
+    [
+        'eventname' => '\local_stripeconnect\event\payout_failed',
+        'callback' => '\local_marketplace\observer::payout_failed',
+    ],
+    [
+        'eventname' => '\mod_booking\event\bookingoption_canceluntil_changed',
+        'callback' => '\local_marketplace\observer::canceluntil_changed',
+    ],
 ];

@@ -78,5 +78,20 @@ if ($hassiteconfig) {
         '0',
         PARAM_FLOAT
     ));
+    // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/payoutminimum',
+        get_string('payoutminimum', 'local_marketplace'),
+        get_string('payoutminimum_desc', 'local_marketplace'),
+        '50',
+        PARAM_FLOAT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/payoutsmallfee',
+        get_string('payoutsmallfee', 'local_marketplace'),
+        get_string('payoutsmallfee_desc', 'local_marketplace'),
+        '2.50',
+        PARAM_FLOAT
+    ));
     $ADMIN->add('local_marketplace', $settings);
 }
