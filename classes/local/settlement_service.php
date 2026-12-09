@@ -94,6 +94,8 @@ final class settlement_service {
             !$ledger
             || (int)$ledger->paymentstatus !== LOCAL_SHOPPING_CART_PAYMENT_SUCCESS
             || $ledger->price === null
+            || (float)$ledger->price < 0
+            || !empty($ledger->parentledgerid)
             || empty($ledger->accountid)
         ) {
             return null;
