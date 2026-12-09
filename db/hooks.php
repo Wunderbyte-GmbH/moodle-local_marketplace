@@ -49,6 +49,10 @@ $callbacks[] = [
     'callback' => [\local_marketplace\hook_callbacks::class, 'application_fee'],
 ];
 $callbacks[] = [
+    'hook' => \local_stripeconnect\hook\refund_application_fee::class,
+    'callback' => [\local_marketplace\hook_callbacks::class, 'refund_application_fee'],
+];
+$callbacks[] = [
     'hook' => \mod_booking\hook\option_purchasable::class,
     'callback' => [\local_marketplace\hook_callbacks::class, 'option_purchasable'],
 ];

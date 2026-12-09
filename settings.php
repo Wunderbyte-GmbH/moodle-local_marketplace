@@ -78,6 +78,21 @@ if ($hassiteconfig) {
         '0',
         PARAM_FLOAT
     ));
+    // Payment processing part of the application fee, kept by the platform on refunds (#2631, #2661).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/processingpct',
+        get_string('processingpct', 'local_marketplace'),
+        get_string('processingpct_desc', 'local_marketplace'),
+        '0',
+        PARAM_FLOAT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/processingfixed',
+        get_string('processingfixed', 'local_marketplace'),
+        get_string('processingfixed_desc', 'local_marketplace'),
+        '0',
+        PARAM_FLOAT
+    ));
     // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).
     $settings->add(new admin_setting_configtext(
         'local_marketplace/payoutminimum',

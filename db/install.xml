@@ -80,11 +80,14 @@
         <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Plan at the time of sale, empty until plans exist (#2647)"/>
         <FIELD NAME="commissionpct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Snapshot: commission percentage"/>
         <FIELD NAME="commissionfixed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Snapshot: fixed commission per item in cents"/>
+        <FIELD NAME="processingpct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Snapshot: payment processing percentage"/>
+        <FIELD NAME="processingfixed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Snapshot: payment processing per item in cents"/>
         <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="gross" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Price before discount in cents"/>
         <FIELD NAME="discount" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Discount in cents"/>
         <FIELD NAME="tax" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Tax contained in the price in cents"/>
         <FIELD NAME="commission" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Share of the application fee in cents"/>
+        <FIELD NAME="processing" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Payment processing part of commission in cents, kept on refunds; commission - processing is the plan fee"/>
         <FIELD NAME="providershare" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="gross - discount - commission in cents"/>
         <FIELD NAME="stripefee" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe processing fee in cents, informational, borne by the platform"/>
         <FIELD NAME="duedate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Earliest payout: max(option canceluntil, customer deadline, option start)"/>

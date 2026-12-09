@@ -108,6 +108,8 @@ final class settlement_service {
         $rate = commission::rate();
         $checkout = $this->express_checkout($ledger);
         $share = $checkout ? $this->commission_share($ledger, $checkout, $rate) : 0;
+        $split = commission::split($paid, (string)$ledger->componentname, (string)$ledger->area, $rate);
+        $processing = $checkout ? min($split['processing'], $share) : 0;
 
         $now = time();
         $settlementid = (int)$DB->insert_record(self::TABLE, (object)[
@@ -120,11 +122,14 @@ final class settlement_service {
             'planid' => null,
             'commissionpct' => $checkout ? $rate['pct'] : 0,
             'commissionfixed' => $checkout ? $rate['fixed'] : 0,
+            'processingpct' => $checkout ? $rate['processingpct'] : 0,
+            'processingfixed' => $checkout ? $rate['processingfixed'] : 0,
             'currency' => strtoupper((string)($ledger->currency ?: 'EUR')),
             'gross' => $paid + $discount,
             'discount' => $discount,
             'tax' => commission::cents((float)($ledger->tax ?? 0)),
             'commission' => $share,
+            'processing' => $processing,
             'providershare' => $paid - $share,
             'stripefee' => null,
             'duedate' => self::duedate($ledger),
@@ -139,6 +144,38 @@ final class settlement_service {
             $this->add_entry($settlementid, self::ENTRY_COMMISSION, -$share, 0);
         }
         return $settlementid;
+    }
+
+    /**
+     * Application fee a customer refund returns to the provider: the plan-fee part, pro rata to the refunded amount.
+     *
+     * The payment processing part stays with the platform (#2631, plan decisions #2661).
+     *
+     * @param int $accountid Payment account of the payment.
+     * @param int $identifier Cart identifier.
+     * @param int $refundamount Amount refunded to the customer in cents.
+     * @param int $feerefunded Fee already refunded (or pending) for the payment in cents.
+     * @return int Cents, never more than the plan fee not refunded yet.
+     */
+    public static function plan_fee_refund(int $accountid, int $identifier, int $refundamount, int $feerefunded): int {
+        global $DB;
+        $rows = $DB->get_records(
+            self::TABLE,
+            ['accountid' => $accountid, 'identifier' => $identifier, 'mode' => self::MODE_EXPRESS],
+            '',
+            'id, gross, discount, commission, processing'
+        );
+        $paid = 0;
+        $planfee = 0;
+        foreach ($rows as $row) {
+            $paid += (int)$row->gross - (int)$row->discount;
+            $planfee += (int)$row->commission - (int)$row->processing;
+        }
+        if ($paid <= 0 || $planfee <= 0 || $refundamount <= 0) {
+            return 0;
+        }
+        $share = (int)round($planfee * min($refundamount, $paid) / $paid);
+        return max(0, min($share, $planfee - $feerefunded));
     }
 
     /**

@@ -64,5 +64,21 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120706, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026120900) {
+        // Application fee split into plan fee and payment processing (#2631, plan decisions #2661).
+        $table = new xmldb_table('local_marketplace_settlement');
+        $fields = [
+            new xmldb_field('processingpct', XMLDB_TYPE_NUMBER, '5, 2', null, XMLDB_NOTNULL, null, '0', 'commissionfixed'),
+            new xmldb_field('processingfixed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'processingpct'),
+            new xmldb_field('processing', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'commission'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120900, 'local', 'marketplace');
+    }
+
     return true;
 }

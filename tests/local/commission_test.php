@@ -42,8 +42,23 @@ final class commission_test extends \advanced_testcase {
         $this->resetAfterTest();
         set_config('commissionpct', '12.5', 'local_marketplace');
         set_config('commissionfixed', '0.35', 'local_marketplace');
+        set_config('processingpct', '1.4', 'local_marketplace');
+        set_config('processingfixed', '0.25', 'local_marketplace');
 
-        $this->assertSame(['pct' => 12.5, 'fixed' => 35], commission::rate());
+        $this->assertSame(['pct' => 12.5, 'fixed' => 35, 'processingpct' => 1.4, 'processingfixed' => 25], commission::rate());
+    }
+
+    /**
+     * The processing part is served first; the plan fee gets the rest up to the price; platform items are plan fee.
+     */
+    public function test_split(): void {
+        $rate = ['pct' => 10.0, 'fixed' => 50, 'processingpct' => 1.5, 'processingfixed' => 25];
+        $this->assertSame(['plan' => 300, 'processing' => 63], commission::split(2500, 'mod_booking', 'option', $rate));
+        $this->assertSame(363, commission::for_item(2500, 'mod_booking', 'option', $rate));
+        $this->assertSame(['plan' => 5, 'processing' => 25], commission::split(30, 'mod_booking', 'option', $rate), 'capped');
+        $this->assertSame(['plan' => 0, 'processing' => 20], commission::split(20, 'mod_booking', 'option', $rate), 'tiny');
+        $this->assertSame(['plan' => 300, 'processing' => 0], commission::split(300, 'local_shopping_cart', 'bookingfee', $rate));
+        $this->assertSame(['plan' => 0, 'processing' => 0], commission::split(0, 'mod_booking', 'option', $rate));
     }
 
     /**

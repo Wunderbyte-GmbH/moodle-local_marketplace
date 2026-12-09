@@ -21,8 +21,10 @@ use local_shopping_cart\shopping_cart_history;
 /**
  * Commission of the platform on Express sales (#2648).
  *
- * Until plans exist (#2647) the rate comes from the marketplace settings: a percentage of the price paid plus a fixed
- * amount per item. All amounts are integer cents; the commission of an item never exceeds its price.
+ * Until plans exist (#2647) the rate comes from the marketplace settings. The application fee of an item has two parts
+ * (plan decisions #2661): the plan fee (commissionpct + commissionfixed), returned pro rata on refunds, and the payment
+ * processing part (processingpct + processingfixed), which the platform keeps. All amounts are integer cents; the fee
+ * of an item never exceeds its price, the processing part is served first.
  *
  * @package    local_marketplace
  * @copyright  2026 Wunderbyte GmbH
@@ -33,19 +35,21 @@ final class commission {
     public const PLATFORM_AREAS = ['bookingfee', 'rebookingfee'];
 
     /**
-     * Commission rate in force: percentage and fixed amount in cents.
+     * Rate in force: plan fee and processing part, each as percentage and fixed amount in cents.
      *
-     * @return array{pct: float, fixed: int}
+     * @return array{pct: float, fixed: int, processingpct: float, processingfixed: int}
      */
     public static function rate(): array {
         return [
             'pct' => max(0.0, (float)get_config('local_marketplace', 'commissionpct')),
-            'fixed' => max(0, (int)round((float)get_config('local_marketplace', 'commissionfixed') * 100)),
+            'fixed' => max(0, self::cents((float)get_config('local_marketplace', 'commissionfixed'))),
+            'processingpct' => max(0.0, (float)get_config('local_marketplace', 'processingpct')),
+            'processingfixed' => max(0, self::cents((float)get_config('local_marketplace', 'processingfixed'))),
         ];
     }
 
     /**
-     * Commission of one item in cents.
+     * Application fee of one item in cents: plan fee plus processing part.
      *
      * @param int $price Price paid for the item (after discount) in cents.
      * @param string $component Component of the item.
@@ -54,15 +58,33 @@ final class commission {
      * @return int Between 0 and $price.
      */
     public static function for_item(int $price, string $component, string $area, ?array $rate = null): int {
+        return array_sum(self::split($price, $component, $area, $rate));
+    }
+
+    /**
+     * Parts of the application fee of one item in cents.
+     *
+     * The processing part is served first, the plan fee gets the rest up to the price. Platform items (booking fee)
+     * are plan fee in full, so a refund returns them to the provider whose transfer is reversed.
+     *
+     * @param int $price Price paid for the item (after discount) in cents.
+     * @param string $component Component of the item.
+     * @param string $area Area of the item.
+     * @param array|null $rate Rate from rate(); the current one if null.
+     * @return array{plan: int, processing: int}
+     */
+    public static function split(int $price, string $component, string $area, ?array $rate = null): array {
         if ($price <= 0) {
-            return 0;
+            return ['plan' => 0, 'processing' => 0];
         }
         if ($component === 'local_shopping_cart' && in_array($area, self::PLATFORM_AREAS, true)) {
-            return $price;
+            return ['plan' => $price, 'processing' => 0];
         }
         $rate ??= self::rate();
-        $commission = (int)round($price * $rate['pct'] / 100) + $rate['fixed'];
-        return min($price, $commission);
+        $processing = (int)round($price * ($rate['processingpct'] ?? 0) / 100) + ($rate['processingfixed'] ?? 0);
+        $processing = min($price, $processing);
+        $plan = (int)round($price * $rate['pct'] / 100) + $rate['fixed'];
+        return ['plan' => min($price - $processing, $plan), 'processing' => $processing];
     }
 
     /**

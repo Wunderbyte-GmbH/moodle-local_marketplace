@@ -30,6 +30,7 @@ namespace local_marketplace\local;
 use local_marketplace\hook_callbacks;
 use local_marketplace\observer;
 use local_stripeconnect\hook\application_fee;
+use local_stripeconnect\hook\refund_application_fee;
 use local_stripeconnect\local\account_settings;
 use local_stripeconnect\local\payment_repository;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -153,6 +154,41 @@ final class settlement_service_test extends \advanced_testcase {
     }
 
     /**
+     * The fee has a plan part and a processing part; a refund returns only the plan part, pro rata, never twice.
+     */
+    public function test_refund_returns_plan_fee_only(): void {
+        set_config('processingpct', '1.5', 'local_marketplace');
+        set_config('processingfixed', '0.25', 'local_marketplace');
+        $this->add_cart_row('local_shopping_cart_history', 25.00, 'mod_booking', 'option');
+        $this->assertSame(300 + 63, $this->ask_fee(25.00)->get_fee(), 'plan 10 % + 0.50, processing 1.5 % + 0.25');
+        $this->create_checkout(363);
+        $ledgerid = $this->add_cart_row('local_shopping_cart_ledger', 25.00, 'mod_booking', 'option');
+
+        $settlement = $this->get_settlement(\core\di::get(settlement_service::class)->record_sale($ledgerid));
+
+        $this->assertSame([363, 63, 2137], [
+            (int)$settlement->commission, (int)$settlement->processing, (int)$settlement->providershare,
+        ]);
+        $this->assertEquals(1.5, $settlement->processingpct);
+        $this->assertSame(25, (int)$settlement->processingfixed);
+        $this->assertSame(300, $this->ask_refund_fee(2500, 0), 'full refund');
+        $this->assertSame(120, $this->ask_refund_fee(1000, 0), 'partial refund');
+        $this->assertSame(180, $this->ask_refund_fee(1500, 120), 'rest');
+        $this->assertSame(0, $this->ask_refund_fee(1000, 300), 'plan fee already returned');
+    }
+
+    /**
+     * Refunds of payments without provider settlement return no fee.
+     */
+    public function test_refund_fee_unanswered_without_settlement(): void {
+        $this->assertSame(0, $this->ask_refund_fee(2500, 0));
+        $other = \core_payment\helper::save_payment_account((object)['name' => 'Other', 'idnumber' => '']);
+        $hook = new refund_application_fee((int)$other->get('id'), (string)self::IDENTIFIER, 2500, 0);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        $this->assertSame(0, $hook->get_amount());
+    }
+
+    /**
      * When Stripe charged a different fee, the charged fee is spread over the items of the cart.
      */
     public function test_charged_fee_wins(): void {
@@ -246,6 +282,19 @@ final class settlement_service_test extends \advanced_testcase {
         $hook = new application_fee($this->accountid, 'local_shopping_cart', 'main', (string)self::IDENTIFIER, $amount, 'EUR');
         \core\di::get(\core\hook\manager::class)->dispatch($hook);
         return $hook;
+    }
+
+    /**
+     * Asks how much application fee a refund of the test cart returns.
+     *
+     * @param int $refundamount Cents.
+     * @param int $feerefunded Cents.
+     * @return int Cents.
+     */
+    private function ask_refund_fee(int $refundamount, int $feerefunded): int {
+        $hook = new refund_application_fee($this->accountid, (string)self::IDENTIFIER, $refundamount, $feerefunded);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        return $hook->get_amount();
     }
 
     /**

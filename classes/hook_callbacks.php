@@ -20,6 +20,7 @@ use local_marketplace\local\commission;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
 use local_marketplace\local\sell_check;
+use local_marketplace\local\settlement_service;
 use local_shopping_cart\hook\booking_fee_allowed;
 use local_shopping_cart\hook\context_costcenter;
 use local_shopping_cart\hook\fixed_item_costcenter;
@@ -30,6 +31,7 @@ use local_shopping_cart\hook\seller_legal_data;
 use local_shopping_cart\hook\seller_tax_profile;
 use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_stripeconnect\hook\application_fee;
+use local_stripeconnect\hook\refund_application_fee;
 use local_stripeconnect\local\account_settings;
 use mod_booking\hook\option_purchasable;
 
@@ -195,6 +197,23 @@ final class hook_callbacks {
             return;
         }
         $hook->set_fee(min(array_sum($commissions), commission::cents($hook->amount)));
+    }
+
+    /**
+     * Answers how much of the application fee a customer refund returns to the provider: the plan-fee part (#2631).
+     *
+     * @param refund_application_fee $hook
+     */
+    public static function refund_application_fee(refund_application_fee $hook): void {
+        if (!ctype_digit($hook->identifier) || !provider::get_by_paymentaccount($hook->paymentaccountid)) {
+            return;
+        }
+        $hook->set_amount(settlement_service::plan_fee_refund(
+            $hook->paymentaccountid,
+            (int)$hook->identifier,
+            $hook->refundamount,
+            $hook->feerefunded
+        ));
     }
 
     /** @var array<int, string[]|null> Reasons per course why its provider cannot sell, null without provider. */
