@@ -71,10 +71,8 @@ final class sell_check {
             $reasons[] = self::REASON_NOTACTIVE;
         }
 
-        // Without a current terms version (#2658 not live yet) there is nothing to accept.
-        $currentterms = (string)get_config('local_marketplace', 'termsversion');
-        $termsaccepted = (string)$provider->get('termsversion') === $currentterms && $provider->get('termsaccepted');
-        if ($currentterms !== '' && !$termsaccepted) {
+        // Without a current terms version there is nothing to accept (#2658).
+        if (!provider_terms::is_accepted($provider)) {
             $reasons[] = self::REASON_TERMS;
         }
 

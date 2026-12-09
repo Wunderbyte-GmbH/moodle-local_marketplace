@@ -43,6 +43,13 @@ if ($hassiteconfig) {
         '',
         PARAM_TEXT
     ));
+    // Provider terms text, accepted by tick at onboarding (#2658); German and English via multilang tags.
+    $settings->add(new admin_setting_confightmleditor(
+        'local_marketplace/termstext',
+        get_string('termstext', 'local_marketplace'),
+        get_string('termstext_desc', 'local_marketplace'),
+        ''
+    ));
     $settings->add(new admin_setting_configtext(
         'local_marketplace/debtthreshold',
         get_string('debtthreshold', 'local_marketplace'),

@@ -24,6 +24,7 @@
 
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\provider;
+use local_marketplace\local\provider_terms;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -59,10 +60,20 @@ if ($action === 'return') {
 }
 if ($action !== '') {
     require_sesskey();
+    if ($action === 'start' && !provider_terms::is_accepted($provider)) {
+        // Stripe onboarding only after the provider terms are accepted (#2658).
+        redirect($url, get_string('error:termsnotchecked', 'local_marketplace'), null, \core\output\notification::NOTIFY_ERROR);
+    }
     if ($action === 'start') {
         $returnurl = new moodle_url($url, ['action' => 'return']);
         // An expired Stripe link brings the provider back here; the page offers to continue.
         redirect($service->start($provider, $returnurl, $returnurl));
+    } else if ($action === 'acceptterms') {
+        if (!optional_param('agree', 0, PARAM_BOOL)) {
+            redirect($url, get_string('error:termsnotchecked', 'local_marketplace'), null, \core\output\notification::NOTIFY_ERROR);
+        }
+        provider_terms::accept($provider);
+        redirect($url);
     } else if ($action === 'dashboard') {
         redirect($service->login_link($provider));
     } else if ($action === 'disconnect') {
@@ -89,6 +100,47 @@ echo $OUTPUT->notification(get_string('onboarding_state_' . $state, 'local_marke
     default => 'info',
 }, false);
 
+// Provider terms first (#2658): without the current version accepted, offers cannot be booked.
+$termsaccepted = provider_terms::is_accepted($provider);
+if (provider_terms::current_version() !== '') {
+    echo $OUTPUT->heading(get_string('terms_heading', 'local_marketplace'), 3);
+    if ($termsaccepted) {
+        echo html_writer::tag('p', get_string('terms_accepted', 'local_marketplace', (object)[
+            'version' => s(provider_terms::current_version()),
+            'date' => userdate((int)$provider->get('termsaccepted'), get_string('strftimedate', 'langconfig')),
+        ]));
+    } else {
+        $isnew = (string)$provider->get('termsversion') !== '';
+        echo $OUTPUT->notification($isnew
+            ? get_string('terms_new', 'local_marketplace', s(provider_terms::current_version()))
+            : get_string('terms_required', 'local_marketplace'), 'warning', false);
+    }
+    $termstext = provider_terms::text();
+    echo $termstext === ''
+        ? $OUTPUT->notification(get_string('terms_notext', 'local_marketplace'), 'error', false)
+        : html_writer::div($termstext, 'border rounded p-3 mb-3', ['style' => 'max-height: 20rem; overflow-y: auto;']);
+    if (!$termsaccepted && $termstext !== '') {
+        echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'class' => 'mb-4']);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'acceptterms']);
+        echo html_writer::div(
+            html_writer::checkbox('agree', 1, false, get_string('terms_agree', 'local_marketplace'), [
+                'id' => 'local_marketplace_agree',
+                'required' => 'required',
+                'class' => 'form-check-input',
+            ], ['class' => 'form-check-label']),
+            'form-check mb-2'
+        );
+        echo html_writer::empty_tag('input', [
+            'type' => 'submit',
+            'class' => 'btn btn-primary',
+            'value' => get_string('terms_accept', 'local_marketplace'),
+        ]);
+        echo html_writer::end_tag('form');
+    }
+    echo $OUTPUT->heading(get_string('onlinepayment', 'local_marketplace'), 3);
+}
+
 if ($state === onboarding_service::STATE_PENDING && $requirements) {
     echo html_writer::tag('p', get_string('onboarding_requirements', 'local_marketplace'));
     echo html_writer::alist(array_map('s', $requirements));
@@ -109,13 +161,16 @@ if (!onboarding_service::is_eea((string)$provider->get('country'))) {
             'warning',
             false
         );
-    } else if ($state === onboarding_service::STATE_NOTSTARTED) {
-        echo html_writer::tag('p', get_string('onboarding_eurnotice', 'local_marketplace'), ['class' => 'text-muted']);
-        echo $button('start', get_string('onboarding_start', 'local_marketplace'));
-    } else if ($state === onboarding_service::STATE_PENDING) {
-        echo $button('start', get_string('onboarding_continue', 'local_marketplace'));
-    } else if ($state === onboarding_service::STATE_DISCONNECTED) {
-        echo $button('start', get_string('onboarding_reconnect', 'local_marketplace'));
+    } else if ($termsaccepted) {
+        // Starting Stripe needs the accepted terms (#2658); otherwise the terms box above explains why.
+        if ($state === onboarding_service::STATE_NOTSTARTED) {
+            echo html_writer::tag('p', get_string('onboarding_eurnotice', 'local_marketplace'), ['class' => 'text-muted']);
+            echo $button('start', get_string('onboarding_start', 'local_marketplace'));
+        } else if ($state === onboarding_service::STATE_PENDING) {
+            echo $button('start', get_string('onboarding_continue', 'local_marketplace'));
+        } else if ($state === onboarding_service::STATE_DISCONNECTED) {
+            echo $button('start', get_string('onboarding_reconnect', 'local_marketplace'));
+        }
     }
     if ($state !== onboarding_service::STATE_NOTSTARTED) {
         echo $button('dashboard', get_string('onboarding_dashboard', 'local_marketplace'), false);
