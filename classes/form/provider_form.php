@@ -90,6 +90,7 @@ class provider_form extends \moodleform {
             provider::BUSINESS_INDIVIDUAL => get_string('businesstype_individual', 'local_marketplace'),
             provider::BUSINESS_COMPANY => get_string('businesstype_company', 'local_marketplace'),
         ]);
+        $mform->addHelpButton('businesstype', 'businesstype', 'local_marketplace');
         $mform->addElement('text', 'legalname', get_string('legalname', 'local_marketplace'), ['size' => 60]);
         $mform->setType('legalname', PARAM_TEXT);
         $mform->addRule('legalname', null, 'required', null, 'client');
@@ -179,6 +180,12 @@ class provider_form extends \moodleform {
         $dob = trim((string)($data['dateofbirth'] ?? ''));
         if ($dob !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dob)) {
             $errors['dateofbirth'] = get_string('error:dateformat', 'local_marketplace');
+        }
+        if (
+            ($data['businesstype'] ?? '') === provider::BUSINESS_COMPANY
+            && provider::is_sole_proprietorship((string)($data['legalname'] ?? ''), (string)($data['legalform'] ?? ''))
+        ) {
+            $errors['businesstype'] = get_string('error:soleproprietorship', 'local_marketplace');
         }
         if (!empty($data['brandcolor']) && !preg_match('/^#[0-9a-fA-F]{3,8}$/', $data['brandcolor'])) {
             $errors['brandcolor'] = get_string('error:color', 'local_marketplace');

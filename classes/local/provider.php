@@ -103,6 +103,21 @@ class provider extends persistent {
     }
 
     /**
+     * Whether a legal name or legal form names a sole proprietorship (e.U.), which Stripe registers as an individual (#2905).
+     *
+     * @param string ...$texts Legal name, legal form.
+     * @return bool
+     */
+    public static function is_sole_proprietorship(string ...$texts): bool {
+        foreach ($texts as $text) {
+            if (preg_match('/(^|[^\p{L}])e\.\s*u\.?(?!\p{L})|einzelunternehm/iu', $text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Provider of a payment account, or null.
      *
      * @param int $paymentaccountid
