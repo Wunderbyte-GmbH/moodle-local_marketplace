@@ -32,6 +32,13 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
+    // A debt of the provider is about to block selling (#2650).
+    'debtreminder' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     // A payout to a provider failed repeatedly or was returned by the bank (#2649).
     'payoutfailed' => [
         'capability' => 'local/marketplace:manageall',

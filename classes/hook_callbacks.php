@@ -33,6 +33,7 @@ use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_stripeconnect\hook\application_fee;
 use local_stripeconnect\hook\refund_application_fee;
 use local_stripeconnect\local\account_settings;
+use mod_booking\hook\option_cancel_refund;
 use mod_booking\hook\option_purchasable;
 
 /**
@@ -250,6 +251,18 @@ final class hook_callbacks {
             $hook->set_not_purchasable(get_string('notpurchasable_reasons', 'local_marketplace', implode(', ', $texts)));
         } else {
             $hook->set_not_purchasable();
+        }
+    }
+
+    /**
+     * Buyers of a provider's cancelled option get the full price back from this plugin (#2650), see
+     * {@see observer::bookingoption_cancelled()}.
+     *
+     * @param option_cancel_refund $hook
+     */
+    public static function option_cancel_refund(option_cancel_refund $hook): void {
+        if (settlement_service::refunds_cancelled_option($hook->optionid, $hook->context)) {
+            $hook->set_handled();
         }
     }
 

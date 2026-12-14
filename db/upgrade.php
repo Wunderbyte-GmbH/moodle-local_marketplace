@@ -80,5 +80,26 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120900, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026121400) {
+        // Providers cancel their own booking options (#2650).
+        \local_marketplace\local\provider_role::ensure();
+        upgrade_plugin_savepoint(true, 2026121400, 'local', 'marketplace');
+    }
+
+    if ($oldversion < 2026121401) {
+        // Debts of providers (#2650).
+        $file = $CFG->dirroot . '/local/marketplace/db/install.xml';
+        foreach (['local_marketplace_debt', 'local_marketplace_debt_payment'] as $table) {
+            if (!$dbman->table_exists($table)) {
+                $dbman->install_one_table_from_xmldb_file($file, $table);
+            }
+        }
+        // The threshold had no effect before; its old default 0 would block a provider for one cent.
+        if ((float)get_config('local_marketplace', 'debtthreshold') === 0.0) {
+            set_config('debtthreshold', '50', 'local_marketplace');
+        }
+        upgrade_plugin_savepoint(true, 2026121401, 'local', 'marketplace');
+    }
+
     return true;
 }

@@ -16,6 +16,7 @@
 
 namespace local_marketplace;
 
+use local_marketplace\local\debt_recovery;
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\payout_release;
 use local_marketplace\local\provider;
@@ -80,6 +81,41 @@ final class observer {
     public static function payout_failed(\local_stripeconnect\event\payout_failed $event): void {
         $reason = trim(($event->other['failurecode'] ?? '') . ' ' . ($event->other['failuremessage'] ?? ''));
         \core\di::get(payout_release::class)->failed((string)$event->other['payoutid'], $reason);
+    }
+
+    /**
+     * Money was paid back to a customer: the provider's settlement shows it and the next payout takes it (#2650).
+     *
+     * @param \local_shopping_cart\event\item_refunded $event
+     */
+    public static function item_refunded(\local_shopping_cart\event\item_refunded $event): void {
+        $saleledgerid = (int)($event->other['parentledgerid'] ?? 0);
+        if ($saleledgerid <= 0) {
+            return;
+        }
+        $refundrowid = (int)$event->other['refundrowid'];
+        $amount = (float)$event->other['amount'];
+        $refundid = (string)($event->other['refundid'] ?? '');
+        if ($refundid === '') {
+            // Paid back by hand: the provider still has the money of an online sale and owes it to the platform.
+            \core\di::get(debt_recovery::class)->record_external_refund($saleledgerid, $refundrowid, $amount);
+            return;
+        }
+        \core\di::get(settlement_service::class)->record_refund($saleledgerid, $refundrowid, $amount, $refundid);
+    }
+
+    /**
+     * A provider called a booking option off: every buyer gets the full price back (#2650).
+     *
+     * Other options are left alone; other sites and courses keep their own cancellation handling.
+     *
+     * @param \mod_booking\event\bookingoption_cancelled $event
+     */
+    public static function bookingoption_cancelled(\mod_booking\event\bookingoption_cancelled $event): void {
+        $optionid = (int)$event->objectid;
+        if (settlement_service::refunds_cancelled_option($optionid, $event->get_context())) {
+            \local_shopping_cart\shopping_cart::cancel_purchases_of_item('mod_booking', 'option', $optionid);
+        }
     }
 
     /**

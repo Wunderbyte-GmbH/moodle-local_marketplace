@@ -22,9 +22,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_marketplace\local\debt_service;
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\provider;
 use local_marketplace\local\statement;
+use local_marketplace\output\debt_table;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -56,8 +58,14 @@ echo html_writer::tag('p', get_string('statement_intro', 'local_marketplace'));
 
 // Totals.
 $totals = statement::totals($providerid);
+$debts = debt_service::find($providerid, false);
+$keys = ['notdue', 'due', 'paidout', 'fees'];
+$totals['debt'] = debt_service::open_total($providerid);
+if ($totals['debt'] > 0) {
+    $keys[] = 'debt';
+}
 $tiles = '';
-foreach (['notdue', 'due', 'paidout', 'fees'] as $key) {
+foreach ($keys as $key) {
     $tiles .= html_writer::div(
         html_writer::div(
             html_writer::div(get_string('statement_' . $key, 'local_marketplace'), 'text-muted small')
@@ -65,7 +73,7 @@ foreach (['notdue', 'due', 'paidout', 'fees'] as $key) {
             . html_writer::div(get_string('statement_' . $key . '_help', 'local_marketplace'), 'small'),
             'border rounded p-3 h-100'
         ),
-        'col-sm-6 col-lg-3 mb-3'
+        'col-sm-6 col-lg mb-3'
     );
 }
 echo html_writer::div($tiles, 'row');
@@ -81,6 +89,18 @@ if (\core\di::get(onboarding_service::class)->state($provider) !== onboarding_se
         'post',
         ['primary' => false]
     );
+}
+
+// Debts with the platform (#2650).
+if ($debts) {
+    echo $OUTPUT->heading(get_string('statement_debts', 'local_marketplace'), 3, 'mt-4');
+    $payments = debt_service::payments(array_keys($debts));
+    $table = new html_table();
+    $table->head = debt_table::head();
+    foreach ($debts as $debt) {
+        $table->data[] = debt_table::cells($debt, $payments[(int)$debt->id], false);
+    }
+    echo html_writer::table($table);
 }
 
 // Sales.

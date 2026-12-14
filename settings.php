@@ -32,6 +32,12 @@ if ($hassiteconfig || has_capability('local/marketplace:manageall', context_syst
         new moodle_url('/local/marketplace/providers.php'),
         'local/marketplace:manageall'
     ));
+    $ADMIN->add('local_marketplace', new admin_externalpage(
+        'local_marketplace_debts',
+        get_string('debts', 'local_marketplace'),
+        new moodle_url('/local/marketplace/debts.php'),
+        'local/marketplace:manageall'
+    ));
 }
 
 if ($hassiteconfig) {
@@ -54,8 +60,15 @@ if ($hassiteconfig) {
         'local_marketplace/debtthreshold',
         get_string('debtthreshold', 'local_marketplace'),
         get_string('debtthreshold_desc', 'local_marketplace'),
-        '0',
+        '50',
         PARAM_FLOAT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/debtdays',
+        get_string('debtdays', 'local_marketplace'),
+        get_string('debtdays_desc', 'local_marketplace'),
+        '30',
+        PARAM_INT
     ));
     // Payment account whose Stripe gateway holds the platform keys; copied to providers at onboarding (#2646).
     $accounts = [0 => get_string('none')];

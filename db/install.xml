@@ -148,5 +148,50 @@
         <INDEX NAME="providerid-status" UNIQUE="false" FIELDS="providerid, status"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_marketplace_debt" COMMENT="Claims of the platform against a provider that Stripe did not cover itself (#2650)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="source" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="external_refund, manual"/>
+        <FIELD NAME="settlementid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Sale the debt comes from, if any"/>
+        <FIELD NAME="reference" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="What caused the debt, e.g. the refund row; one debt per source and reference"/>
+        <FIELD NAME="amount" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Cents, never changed"/>
+        <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" DEFAULT="EUR" SEQUENCE="false"/>
+        <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Shown to the provider"/>
+        <FIELD NAME="duedate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Overdue debts above the threshold block selling"/>
+        <FIELD NAME="timereminded" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="attempts" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Refused attempts to take the money back since the last success"/>
+        <FIELD NAME="lasterror" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Person who added a manual debt, else 0"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+        <KEY NAME="settlementid" TYPE="foreign" FIELDS="settlementid" REFTABLE="local_marketplace_settlement" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="source-reference" UNIQUE="false" FIELDS="source, reference"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_marketplace_debt_payment" COMMENT="Repayments of a debt; open amount = debt minus payments">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="debtid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="settlementid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Sale the money was taken from (method offset)"/>
+        <FIELD NAME="amount" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Cents"/>
+        <FIELD NAME="method" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="offset (transfer reversal), paid (outside Moodle), writeoff"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="done" SEQUENCE="false" COMMENT="pending while the answer of Stripe is missing, else done"/>
+        <FIELD NAME="reference" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Transfer reversal (trr_...)"/>
+        <FIELD NAME="note" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="debtid" TYPE="foreign" FIELDS="debtid" REFTABLE="local_marketplace_debt" REFFIELDS="id"/>
+        <KEY NAME="settlementid" TYPE="foreign" FIELDS="settlementid" REFTABLE="local_marketplace_settlement" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
   </TABLES>
 </XMLDB>

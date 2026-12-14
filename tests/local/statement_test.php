@@ -74,7 +74,7 @@ final class statement_test extends \advanced_testcase {
 
         $notdue = $this->sale('Yoga 1', 2000, 200, self::NOW + DAYSECS);
         $due = $this->sale('Yoga 2', 1000, 100, self::NOW - DAYSECS);
-        $paidout = $this->sale('Yoga 3', 1100, 100, self::NOW - 10 * DAYSECS, $paid, 1000);
+        $paidout = $this->sale('Yoga 3', 1100, 100, self::NOW - 10 * DAYSECS, $paid, 950);
         $this->entry($paidout, settlement_service::ENTRY_PAYOUT_FEE, -50);
         $inpayout = $this->sale('Yoga 4', 500, 100, self::NOW - 5 * DAYSECS, $paying, 400);
         $direct = $this->sale('Yoga 5', 3000, 0, 0, null, 0, settlement_service::MODE_DIRECT);

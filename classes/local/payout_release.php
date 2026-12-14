@@ -29,7 +29,8 @@ use stdClass;
  *
  * Connected accounts have a manual payout schedule. Per provider the hourly task pays out the due settlements
  * (oldest first, fully covered only), never more than the available Stripe balance. Settlements count as paid out
- * once Stripe accepted the payout and are opened again if the bank returns it. Debts are not offset yet (#2650).
+ * once Stripe accepted the payout and are opened again if the bank returns it. Open debts of the provider are taken back
+ * first; while due money could still cover a debt, nothing is paid out (#2650).
  *
  * Payouts below the minimum (setting payoutminimum) wait, unless the oldest due sale is FORCE_AFTER days old: then
  * they go out before Stripe's automatic payout after 90 days, minus the small-payout fee (setting payoutsmallfee),
@@ -79,6 +80,7 @@ final class payout_release {
      * @param payout_service $payouts Stripe balance and payouts.
      * @param settlement_service $settlements Settlements of the providers.
      * @param transfer_reverser $reverser Takes the small-payout fee back from a provider's transfers.
+     * @param debt_recovery $debts Takes debts back before a payout.
      */
     public function __construct(
         /** @var payout_service Stripe balance and payouts. */
@@ -86,7 +88,9 @@ final class payout_release {
         /** @var settlement_service Settlements of the providers. */
         private readonly settlement_service $settlements,
         /** @var transfer_reverser Takes the small-payout fee back from a provider's transfers. */
-        private readonly transfer_reverser $reverser
+        private readonly transfer_reverser $reverser,
+        /** @var debt_recovery Takes debts back before a payout. */
+        private readonly debt_recovery $debts
     ) {
     }
 
@@ -112,7 +116,11 @@ final class payout_release {
     public function release_provider(provider $provider): void {
         global $DB;
         $account = account_settings::load((int)$provider->get('paymentaccountid'))->get_expressaccount();
-        if (!$account || !$provider->get('payoutsenabled')) {
+        if (!$account) {
+            return;
+        }
+        if (!$provider->get('payoutsenabled')) {
+            $this->debts->collect($provider);
             return;
         }
         $providerid = (int)$provider->get('id');
@@ -127,6 +135,9 @@ final class payout_release {
             return;
         }
         if ($open && $this->find_at_stripe($open)) {
+            return;
+        }
+        if (!$this->debts->collect($provider)) {
             return;
         }
 
@@ -159,7 +170,8 @@ final class payout_release {
         $minimum = commission::cents((float)get_config('local_marketplace', 'payoutminimum'));
         $fee = 0;
         if ($gross < $minimum) {
-            if (!$this->forced(array_keys($due))) {
+            // Only sales waiting for their money count; an old refund that is taken from the payout does not.
+            if (!$this->forced(array_keys(array_filter($due, fn(int $net): bool => $net > 0)))) {
                 if ($open && !(int)$open->fee) {
                     $this->update($open, ['status' => self::STATUS_CANCELLED]);
                 }
@@ -394,6 +406,23 @@ final class payout_release {
             'amount' => format_float((int)$row->amount / 100, 2) . ' ' . $row->currency,
             'error' => $error,
         ];
+        self::notify_admins(
+            get_string('payoutfailed_subject', 'local_marketplace', $a),
+            get_string('payoutfailed_body', 'local_marketplace', $a),
+            new moodle_url('/local/marketplace/providers.php'),
+            get_string('providers', 'local_marketplace')
+        );
+    }
+
+    /**
+     * Sends a message about a problem with a provider's money to the platform admins.
+     *
+     * @param string $subject
+     * @param string $body
+     * @param moodle_url $url Page to open.
+     * @param string $urlname
+     */
+    public static function notify_admins(string $subject, string $body, moodle_url $url, string $urlname): void {
         $recipients = get_users_by_capability(\context_system::instance(), 'local/marketplace:manageall', 'u.id')
             + get_admins();
         foreach ($recipients as $user) {
@@ -402,14 +431,14 @@ final class payout_release {
             $message->name = 'payoutfailed';
             $message->userfrom = \core_user::get_noreply_user();
             $message->userto = (int)$user->id;
-            $message->subject = get_string('payoutfailed_subject', 'local_marketplace', $a);
-            $message->fullmessage = get_string('payoutfailed_body', 'local_marketplace', $a);
+            $message->subject = $subject;
+            $message->fullmessage = $body;
             $message->fullmessageformat = FORMAT_PLAIN;
             $message->fullmessagehtml = '';
-            $message->smallmessage = $message->subject;
+            $message->smallmessage = $subject;
             $message->notification = 1;
-            $message->contexturl = (new moodle_url('/local/marketplace/providers.php'))->out(false);
-            $message->contexturlname = get_string('providers', 'local_marketplace');
+            $message->contexturl = $url->out(false);
+            $message->contexturlname = $urlname;
             message_send($message);
         }
     }

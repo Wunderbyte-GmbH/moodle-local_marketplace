@@ -41,6 +41,9 @@ final class statement {
     /** @var string Express sale paid out. */
     public const STATE_PAIDOUT = 'paidout';
 
+    /** @var string Express sale paid back to the customer in full before any payout (#2650). */
+    public const STATE_REFUNDED = 'refunded';
+
     /** @var string Direct sale: the customer paid the provider. */
     public const STATE_DIRECT = 'direct';
 
@@ -50,24 +53,29 @@ final class statement {
      * @param int $providerid
      * @param int|null $now Defaults to time().
      * @return array{notdue: int, due: int, paidout: int, fees: int}
-     *     notdue/due: open Express amounts before/after their due date; paidout: confirmed payouts;
-     *     fees: commission and small-payout fees taken.
+     *     notdue/due: open Express amounts before/after their due date, refunds already taken off (#2650); a
+     *     negative amount left by a refund counts as due, because the next payout takes it; paidout: confirmed
+     *     payouts; fees: commission and small-payout fees taken, returned commission taken off.
      */
     public static function totals(int $providerid, ?int $now = null): array {
         global $DB;
         $now = $now ?? time();
         $open = $DB->get_records_sql(
-            'SELECT s.id, s.duedate, COALESCE(SUM(e.amount), 0) AS net
+            'SELECT s.id, s.duedate, s.status, COALESCE(SUM(e.amount), 0) AS net
                FROM {' . settlement_service::TABLE . '} s
           LEFT JOIN {' . settlement_service::ENTRY_TABLE . '} e ON e.settlementid = s.id
-              WHERE s.providerid = :providerid AND s.mode = :mode AND s.status = :status
-           GROUP BY s.id, s.duedate',
-            ['providerid' => $providerid, 'mode' => settlement_service::MODE_EXPRESS,
-                'status' => settlement_service::STATUS_PENDING]
+              WHERE s.providerid = :providerid AND s.mode = :mode
+           GROUP BY s.id, s.duedate, s.status',
+            ['providerid' => $providerid, 'mode' => settlement_service::MODE_EXPRESS]
         );
         $totals = ['notdue' => 0, 'due' => 0, 'paidout' => 0, 'fees' => 0];
         foreach ($open as $row) {
-            $totals[(int)$row->duedate > $now ? 'notdue' : 'due'] += (int)$row->net;
+            $net = (int)$row->net;
+            if ($net < 0 || ($row->status === settlement_service::STATUS_PENDING && (int)$row->duedate <= $now)) {
+                $totals['due'] += $net;
+            } else if ($row->status === settlement_service::STATUS_PENDING) {
+                $totals['notdue'] += $net;
+            }
         }
         $totals['paidout'] = (int)$DB->get_field_sql(
             'SELECT COALESCE(SUM(amount), 0) FROM {' . payout_release::TABLE . '}
@@ -75,7 +83,8 @@ final class statement {
             ['providerid' => $providerid, 'status' => payout_release::STATUS_PAID]
         );
         [$insql, $params] = $DB->get_in_or_equal(
-            [settlement_service::ENTRY_COMMISSION, settlement_service::ENTRY_PAYOUT_FEE],
+            [settlement_service::ENTRY_COMMISSION, settlement_service::ENTRY_COMMISSION_REFUND,
+                settlement_service::ENTRY_PAYOUT_FEE],
             SQL_PARAMS_NAMED
         );
         $totals['fees'] = -(int)$DB->get_field_sql(
@@ -203,6 +212,13 @@ final class statement {
     private static function state(stdClass $row, int $now): string {
         if ($row->mode !== settlement_service::MODE_EXPRESS) {
             return self::STATE_DIRECT;
+        }
+        $refunded = -commission::cents((float)$row->refunded);
+        $paidback = $row->status === settlement_service::STATUS_PENDING
+            && $refunded > 0 && $refunded >= (int)$row->gross - (int)$row->discount;
+        // Also a sale the platform paid back by hand; what is left of it is taken back for the debt (#2650).
+        if ($row->status === settlement_service::STATUS_REFUNDED || $paidback) {
+            return self::STATE_REFUNDED;
         }
         if ($row->status === settlement_service::STATUS_RELEASED) {
             return $row->payoutstatus === payout_release::STATUS_PAID ? self::STATE_PAIDOUT : self::STATE_PAYING;

@@ -62,6 +62,12 @@ class provider implements
         $collection->add_database_table('local_marketplace_settlement_entry', [
             'usermodified' => 'privacy:metadata:settlemententry:usermodified',
         ], 'privacy:metadata:settlemententry');
+        $collection->add_database_table('local_marketplace_debt', [
+            'usermodified' => 'privacy:metadata:debt:usermodified',
+        ], 'privacy:metadata:debt');
+        $collection->add_database_table('local_marketplace_debt_payment', [
+            'usermodified' => 'privacy:metadata:debtpayment:usermodified',
+        ], 'privacy:metadata:debtpayment');
         return $collection;
     }
 

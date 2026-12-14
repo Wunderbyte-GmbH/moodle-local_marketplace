@@ -22,8 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_marketplace\local\debt_service;
 use local_marketplace\local\provider;
 use local_marketplace\local\sell_check;
+use local_marketplace\local\statement;
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -55,6 +57,7 @@ $table->head = [
     get_string('status', 'local_marketplace'),
     get_string('cansell', 'local_marketplace'),
     get_string('statement', 'local_marketplace'),
+    get_string('debts', 'local_marketplace'),
 ];
 foreach ($providers as $provider) {
     $reasons = sell_check::reasons($provider);
@@ -75,6 +78,10 @@ foreach ($providers as $provider) {
         html_writer::link(
             new moodle_url('/local/marketplace/statement.php', ['courseid' => $course->id]),
             get_string('statement_open', 'local_marketplace')
+        ),
+        html_writer::link(
+            new moodle_url('/local/marketplace/debts.php', ['providerid' => $provider->get('id')]),
+            statement::money(debt_service::open_total((int)$provider->get('id')))
         ),
     ];
 }

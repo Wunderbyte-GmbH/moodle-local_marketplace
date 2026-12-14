@@ -41,6 +41,12 @@ $capabilities = [
         'contextlevel' => CONTEXT_COURSE,
         'archetypes' => [],
     ],
+    // Waive a debt of a provider: site admins only, unless a role is given this on purpose (#2650).
+    'local/marketplace:writeoffdebt' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [],
+    ],
     // Read DAC7 tax data (TIN, date of birth).
     'local/marketplace:viewtaxdata' => [
         'riskbitmask' => RISK_PERSONAL,

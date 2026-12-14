@@ -20,6 +20,7 @@ use local_marketplace\observer;
 use local_stripeconnect\local\account_settings;
 use local_stripeconnect\local\client_provider;
 use local_stripeconnect\local\payout_service;
+use local_stripeconnect\local\refund_repository;
 use local_stripeconnect\local\transfer_reverser;
 use local_stripeconnect\tests\fake_stripe_http_client;
 use paygw_stripe\stripe_helper;
@@ -86,7 +87,13 @@ final class payout_release_test extends \advanced_testcase {
         $this->release = new payout_release(
             new payout_service($clients),
             \core\di::get(settlement_service::class),
-            new transfer_reverser($clients)
+            new transfer_reverser($clients),
+            new debt_recovery(
+                \core\di::get(settlement_service::class),
+                new payout_service($clients),
+                new transfer_reverser($clients),
+                new refund_repository()
+            )
         );
         // The payout tests run without minimum; the minimum has its own tests.
         set_config('payoutminimum', 0, 'local_marketplace');

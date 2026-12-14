@@ -45,4 +45,12 @@ $observers = [
         'eventname' => '\mod_booking\event\bookingoption_canceluntil_changed',
         'callback' => '\local_marketplace\observer::canceluntil_changed',
     ],
+    [
+        'eventname' => '\local_shopping_cart\event\item_refunded',
+        'callback' => '\local_marketplace\observer::item_refunded',
+    ],
+    [
+        'eventname' => '\mod_booking\event\bookingoption_cancelled',
+        'callback' => '\local_marketplace\observer::bookingoption_cancelled',
+    ],
 ];

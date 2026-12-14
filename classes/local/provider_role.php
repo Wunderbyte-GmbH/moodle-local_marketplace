@@ -19,7 +19,7 @@ namespace local_marketplace\local;
 use context_system;
 
 /**
- * The course role "Provider": a teacher who also manages the own provider data and coupons.
+ * The course role "Provider": a teacher who also manages the own provider data and coupons and cancels own booking options.
  *
  * @package    local_marketplace
  * @copyright  2026 Wunderbyte GmbH
@@ -36,6 +36,7 @@ final class provider_role {
     private const CAPABILITIES = [
         'local/marketplace:manageprovider',
         'local/shopping_cart:editcoupons',
+        'mod/booking:cancelownoption',
     ];
 
     /**

@@ -35,6 +35,16 @@ $tasks = [
         'dayofweek' => '*',
         'month' => '*',
     ],
+    // Reminds providers of debts that are about to block selling (#2650), every day.
+    [
+        'classname' => 'local_marketplace\task\remind_debts',
+        'blocking' => 0,
+        'minute' => '43',
+        'hour' => '6',
+        'day' => '*',
+        'dayofweek' => '*',
+        'month' => '*',
+    ],
     // Reads the Stripe status of providers whose onboarding is not ready yet (#2905), every hour.
     [
         'classname' => 'local_marketplace\task\refresh_onboarding',

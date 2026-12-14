@@ -48,6 +48,7 @@ final class provider_role_test extends \advanced_testcase {
         $context = context_course::instance($course->id);
         $this->assertTrue(has_capability('local/marketplace:manageprovider', $context, $user));
         $this->assertTrue(has_capability('local/shopping_cart:editcoupons', $context, $user));
+        $this->assertTrue(has_capability('mod/booking:cancelownoption', $context, $user));
         $this->assertTrue(has_capability('moodle/course:update', $context, $user));
     }
 

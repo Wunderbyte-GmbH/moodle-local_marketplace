@@ -94,7 +94,7 @@ final class sell_check {
             $reasons[] = self::REASON_GATEWAY;
         }
 
-        if (self::overdue_debt($provider) > (float)get_config('local_marketplace', 'debtthreshold')) {
+        if (debt_service::open_total((int)$provider->get('id'), time()) > debt_service::threshold()) {
             $reasons[] = self::REASON_DEBT;
         }
 
@@ -115,17 +115,5 @@ final class sell_check {
             }
         }
         return false;
-    }
-
-    /**
-     * Overdue debt of the provider in the platform currency.
-     *
-     * The debt table follows with #2651; until then a provider has no debt.
-     *
-     * @param provider $provider
-     * @return float
-     */
-    private static function overdue_debt(provider $provider): float {
-        return 0.0;
     }
 }
