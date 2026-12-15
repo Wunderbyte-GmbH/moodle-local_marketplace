@@ -294,18 +294,19 @@ final class payout_release {
             }
             $portion = min($net, $missing);
             $payment = $DB->get_record_sql(
-                'SELECT p.paymentaccountid, p.transferid
+                'SELECT p.*
                    FROM {' . settlement_service::TABLE . '} s
                    JOIN {local_stripeconnect_payment} p ON p.id = s.stripepaymentid
                   WHERE s.id = :id',
                 ['id' => $id]
             );
-            if ($portion <= 0 || empty($payment->transferid)) {
+            $transferid = $portion > 0 && $payment ? $this->reverser->transferid($payment) : null;
+            if (!$transferid) {
                 continue;
             }
             $result = $this->reverser->reverse_transfer(
                 (int)$payment->paymentaccountid,
-                (string)$payment->transferid,
+                $transferid,
                 $portion,
                 'marketplace-payoutfee-' . $row->id . '-' . $id
             );

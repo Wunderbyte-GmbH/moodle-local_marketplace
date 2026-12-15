@@ -270,7 +270,11 @@ final class debt_recovery {
             return null;
         }
         $payment = $DB->get_record('local_stripeconnect_payment', ['id' => $settlement->stripepaymentid]);
-        return $payment && !empty($payment->transferid) ? $payment : null;
+        if (!$payment) {
+            return null;
+        }
+        $payment->transferid = $this->reverser->transferid($payment);
+        return $payment->transferid ? $payment : null;
     }
 
     /**

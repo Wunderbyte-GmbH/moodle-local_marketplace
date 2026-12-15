@@ -19,6 +19,7 @@ namespace local_marketplace\local;
 use local_marketplace\observer;
 use local_stripeconnect\local\account_settings;
 use local_stripeconnect\local\client_provider;
+use local_stripeconnect\local\payment_repository;
 use local_stripeconnect\local\payout_service;
 use local_stripeconnect\local\refund_repository;
 use local_stripeconnect\local\transfer_reverser;
@@ -87,11 +88,11 @@ final class payout_release_test extends \advanced_testcase {
         $this->release = new payout_release(
             new payout_service($clients),
             \core\di::get(settlement_service::class),
-            new transfer_reverser($clients),
+            new transfer_reverser($clients, new payment_repository()),
             new debt_recovery(
                 \core\di::get(settlement_service::class),
                 new payout_service($clients),
-                new transfer_reverser($clients),
+                new transfer_reverser($clients, new payment_repository()),
                 new refund_repository()
             )
         );
@@ -419,6 +420,32 @@ final class payout_release_test extends \advanced_testcase {
         }
         $this->assertEquals(-50, $this->fee_entries($old));
         $this->assertEquals(-200, $this->fee_entries($new));
+    }
+
+    /**
+     * The fee also finds a transfer Stripe made after the payment was recorded (#2905).
+     */
+    public function test_fee_reads_missing_transfer(): void {
+        global $DB;
+        set_config('payoutminimum', 50, 'local_marketplace');
+        $id = $this->settlement(1000);
+        $this->age($id, payout_release::FORCE_AFTER);
+        $this->express_payment($id, '');
+        $DB->set_field('local_stripeconnect_payment', 'chargeid', 'ch_1', ['itemid' => (string)$id]);
+        $this->balance(5000);
+        $this->http->respond('GET', '/v1/charges/ch_1', ['id' => 'ch_1', 'object' => 'charge', 'transfer' => 'tr_1']);
+        $this->http->respond(
+            'POST',
+            '/v1/transfers/tr_1/reversals',
+            ['id' => 'trr_1', 'object' => 'transfer_reversal', 'amount' => 250]
+        );
+        $this->http->respond('POST', '/v1/payouts', ['id' => 'po_1', 'object' => 'payout', 'amount' => 750]);
+
+        $this->release->run();
+
+        $this->assertEquals(250, $this->http->requests_to('POST', '/v1/transfers/tr_1/reversals')[0]['params']['amount']);
+        $this->assertEquals(750, $this->payout_row()->amount);
+        $this->assertSame('po_1', $this->payout_row()->stripepayoutid);
     }
 
     /**

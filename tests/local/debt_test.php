@@ -22,6 +22,7 @@ use local_marketplace\observer;
 use local_shopping_cart\local\refund_manager;
 use local_stripeconnect\local\account_settings;
 use local_stripeconnect\local\client_provider;
+use local_stripeconnect\local\payment_repository;
 use local_stripeconnect\local\payout_service;
 use local_stripeconnect\local\refund_repository;
 use local_stripeconnect\local\transfer_reverser;
@@ -191,6 +192,27 @@ final class debt_test extends \advanced_testcase {
 
         $this->assertSame([2334], $this->reversed('tr_due'));
         $this->assertSame(80, debt_service::open_total($this->providerid()));
+    }
+
+    /**
+     * Stripe made the transfer after the payment was recorded: its id is read from the charge and stored (#2905).
+     */
+    public function test_missing_transfer_is_read_from_stripe(): void {
+        global $DB;
+        $this->manual_debt(1000);
+        $this->sale('');
+        $DB->set_field('local_stripeconnect_payment', 'chargeid', 'ch_1', []);
+        $this->balance(2334);
+        $this->http->respond('GET', '/v1/charges/ch_1', ['id' => 'ch_1', 'object' => 'charge', 'transfer' => 'tr_late']);
+        $this->reversal('tr_late', 'trr_1');
+        $this->http->respond('POST', '/v1/payouts', ['id' => 'po_1', 'object' => 'payout', 'amount' => 1334]);
+
+        $this->run_payouts();
+
+        $this->assertSame([1000], $this->reversed('tr_late'));
+        $this->assertSame(0, debt_service::open_total($this->providerid()));
+        $this->assertSame('tr_late', $DB->get_field('local_stripeconnect_payment', 'transferid', []));
+        $this->assertEquals(1334, $this->http->requests_to('POST', '/v1/payouts')[0]['params']['amount']);
     }
 
     /**
@@ -420,7 +442,7 @@ final class debt_test extends \advanced_testcase {
         $clients = \core\di::get(client_provider::class);
         $settlements = \core\di::get(settlement_service::class);
         $payouts = new payout_service($clients);
-        $reverser = new transfer_reverser($clients);
+        $reverser = new transfer_reverser($clients, new payment_repository());
         $recovery = new debt_recovery($settlements, $payouts, $reverser, new refund_repository());
         (new payout_release($payouts, $settlements, $reverser, $recovery))->release_provider($this->provider);
     }
