@@ -16,10 +16,11 @@
 
 namespace local_marketplace\task;
 
+use local_marketplace\local\dispute_service;
 use local_marketplace\local\payout_release;
 
 /**
- * Pays out the due provider shares (#2649).
+ * Pays out the due provider shares (#2649); before that, money of disputes that could not be moved is tried again (#2651).
  *
  * @package    local_marketplace
  * @copyright  2026 Wunderbyte GmbH
@@ -36,9 +37,10 @@ class release_payouts extends \core\task\scheduled_task {
     }
 
     /**
-     * Pays out per provider.
+     * Moves the money of disputes, then pays out per provider.
      */
     public function execute() {
+        \core\di::get(dispute_service::class)->retry();
         \core\di::get(payout_release::class)->run();
     }
 }

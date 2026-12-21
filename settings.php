@@ -38,6 +38,12 @@ if ($hassiteconfig || has_capability('local/marketplace:manageall', context_syst
         new moodle_url('/local/marketplace/debts.php'),
         'local/marketplace:manageall'
     ));
+    $ADMIN->add('local_marketplace', new admin_externalpage(
+        'local_marketplace_disputes',
+        get_string('disputes', 'local_marketplace'),
+        new moodle_url('/local/marketplace/disputes.php'),
+        'local/marketplace:manageall'
+    ));
 }
 
 if ($hassiteconfig) {
@@ -126,6 +132,19 @@ if ($hassiteconfig) {
         get_string('payoutsmallfee', 'local_marketplace'),
         get_string('payoutsmallfee_desc', 'local_marketplace'),
         '2.50',
+        PARAM_FLOAT
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'local_marketplace/disputefeerecharge',
+        get_string('disputefeerecharge', 'local_marketplace'),
+        get_string('disputefeerecharge_desc', 'local_marketplace'),
+        1
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/disputecontestfee',
+        get_string('disputecontestfee', 'local_marketplace'),
+        get_string('disputecontestfee_desc', 'local_marketplace'),
+        '20.00',
         PARAM_FLOAT
     ));
     $ADMIN->add('local_marketplace', $settings);

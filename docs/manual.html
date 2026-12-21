@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marktplatz einrichten – Anleitung</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE work: setup guide for a newcomer who has never configured the marketplace
+   IDEA a printed quick-start card: numbered stations along one line, each with its screen
+   PICTURE redrawn Moodle screens (frame, fields, buttons) beside each step
+   COLOUR white / night #0e1116, line green #00a05a, Moodle blue #0f6cbf for buttons, amber for notes
+   TYPE Figtree 800 titles, Figtree text
+   LAYOUT intro + step list, each step: text left, screen right; stacked below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e9edf2);--soft:light-dark(#5b6470,#9aa4b1);--rule:light-dark(#dfe3e8,#26303a);--panel:light-dark(#f5f7f9,#151b22);--line:#00a05a;--btn:#0f6cbf;--warn:#ffb400;--scr:light-dark(#ffffff,#1b222b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{max-width:70ch;margin:0;color:var(--soft)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0 0;padding:0;list-style:none;font-size:15px}
+.toc a{color:var(--ink)}
+.step{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;padding:28px 0;border-top:1px solid var(--rule);position:relative}
+.num{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--line);color:#fff;font-weight:800;margin-bottom:8px}
+.step h2{font-weight:800;font-size:24px;line-height:1.15;margin:0 0 8px}
+.step p{margin:0 0 10px}
+.tk{color:var(--soft);font-size:14px}
+.link{display:block;font-weight:600;overflow-wrap:anywhere;color:var(--btn);margin:4px 0 10px}
+.note{border-left:4px solid var(--warn);padding:6px 12px;background:var(--panel);font-size:15px;margin-top:8px}
+.screen{border:1px solid var(--rule);border-radius:8px;background:var(--scr);box-shadow:0 1px 0 var(--rule);overflow:hidden;font-size:14px;align-self:start}
+.bar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--rule);color:var(--soft);font-size:12.5px}
+.bar i{width:9px;height:9px;border-radius:50%;background:var(--rule);flex:none}
+.bar span{margin-left:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body{padding:14px 16px}
+.body h3{margin:0 0 10px;font-size:18px;font-weight:800}
+.crumb{color:var(--soft);font-size:12.5px;margin-bottom:6px}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:center;padding:5px 0}
+.row .l{color:var(--soft);text-align:right}
+.in{border:1px solid var(--rule);border-radius:4px;padding:4px 8px;background:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in.ro{background:var(--panel);color:var(--soft)}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+.chk b{flex:none;width:16px;height:16px;border:2px solid var(--btn);border-radius:3px;margin-top:3px;background:var(--btn)}
+.chk b.off{background:transparent}
+.chk small{display:block;color:var(--soft)}
+.btn{display:inline-block;background:var(--btn);color:#fff;border-radius:4px;padding:5px 12px;font-weight:600;margin:4px 6px 4px 0}
+.btn.sec{background:var(--panel);color:var(--ink);border:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{color:var(--soft);font-weight:600}
+td.ok{color:var(--line);font-weight:600}
+td.no{color:#c4471b}
+.tbl{overflow-x:auto}
+.alert{border:1px solid #e0b4a8;background:light-dark(#fdf1ee,#2a1a16);border-radius:6px;padding:10px 12px}
+.menu{border:1px solid var(--rule);border-radius:6px;display:inline-block;padding:4px 0;margin-top:6px;background:var(--bg)}
+.menu div{padding:4px 14px}.menu div.hl{background:var(--btn);color:#fff}
+.receipt{border:1px dashed var(--rule);padding:12px;font-size:13px}
+.receipt .r{display:flex;justify-content:space-between;gap:10px}
+.missing{background:var(--panel);padding:16px 18px;margin-top:8px}
+@media print{.step{break-inside:avoid}.band{padding-top:16px;padding-bottom:16px}}
+@media(max-width:760px){.step{grid-template-columns:minmax(0,1fr);gap:14px}.row{grid-template-columns:minmax(0,1fr)}.row .l{text-align:left}}
+.part{margin:34px 0 0;padding:14px 0 0;border-top:3px solid var(--line)}
+.part h2{font-weight:800;font-size:28px;margin:0}
+.part p{margin:4px 0 0;color:var(--soft);max-width:75ch}
+.what{width:100%;margin:6px 0 10px;font-size:14.5px}
+.what th,.what td{white-space:normal;vertical-align:top}
+.what td:first-child{font-weight:600;width:34%}
+.where{font-size:14.5px;margin:2px 0 10px}
+.where b{color:var(--soft);font-weight:600}
+dl.terms{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:14px 0 0;max-width:90ch}
+dl.terms dt{font-weight:800}dl.terms dd{margin:0}
+ol.check{margin:12px 0 0;padding-left:22px;max-width:80ch}
+.help td,.help th{white-space:normal;vertical-align:top;font-size:14.5px}
+.help td:first-child{width:38%}
+@media print{.part{break-after:avoid}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Marktplatz einrichten</h1>
+<p class="lead">Diese Anleitung führt Schritt für Schritt durch die Einrichtung: was du wo einstellst und warum. Du brauchst kein Vorwissen über die Plugins. Die Bilder sind nachgezeichnet und zeigen, wie die Seite ungefähr aussieht. Stand 15. Dezember 2026.</p>
+<h2 style="font-weight:800;font-size:20px;margin:22px 0 0">Worum geht es?</h2>
+<p class="lead" style="color:var(--ink)">Auf der Plattform verkaufen mehrere <b>Anbieter</b> (z. B. eine Yogalehrerin, ein Pilatesstudio) ihre Kurse. Jeder Anbieter bekommt einen eigenen Moodle-Kurs, ein eigenes Zahlungskonto, eigene Rechnungsnummern und eigene Gutscheine. Kundinnen und Kunden kaufen immer nur bei einem Anbieter auf einmal; die Rechnung lautet auf den Anbieter.</p>
+<dl class="terms">
+<dt>Anbieter</dt><dd>Firma oder Person, die über die Plattform verkauft.</dd>
+<dt>Anbieterkurs</dt><dd>Ein normaler Moodle-Kurs, der einem Anbieter gehört. Darin liegen seine Buchungsoptionen.</dd>
+<dt>Zahlungskonto</dt><dd>Moodle-Begriff: legt fest, wohin das Geld geht und welche Zahlungsarten (z. B. Stripe) es gibt. Jeder Anbieter hat eins; es entsteht automatisch.</dd>
+<dt>Plattform-Zahlungskonto</dt><dd>Das Zahlungskonto der Plattform selbst, mit den Stripe-Schlüsseln. Anbieter bekommen diese Schlüssel, wenn sie die Online-Zahlung einrichten.</dd>
+<dt>Kostenstelle</dt><dd>Name, an dem Rechnungsnummern und Gutscheine eines Anbieters hängen. Wird automatisch vergeben.</dd>
+</dl>
+<h2 style="font-weight:800;font-size:20px;margin:22px 0 0">Reihenfolge auf einen Blick</h2>
+<ol class="check" id="check"></ol>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap" id="steps"></div>
+<div class="wrap" id="help"></div>
+<div class="wrap" id="demo"></div>
+</section>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const U='https://10.111.0.2';
+const frame=(url,inner)=>`<div class="screen" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>${esc(url)}</span></div><div class="body">${inner}</div></div>`;
+const row=(l,v,ro)=>`<div class="row"><div class="l">${esc(l)}</div><div class="in${ro?' ro':''}">${esc(v)||"\u00a0"}</div></div>`;
+const chk=(t,d,on=true)=>`<div class="chk"><b class="${on?'':'off'}"></b><div>${esc(t)}<small>${esc(d)}</small></div></div>`;
+const parts=[
+{h:'Teil A: Plattform einmalig einrichten',p:'Machst du als Administrator/in einmal pro Website. Danach musst du hier nur noch selten etwas ändern.',steps:[
+{t:'Plugins installieren',
+ w:'Website-Administration › Mitteilungen (nach dem Hochladen der Plugins)',l:'/admin/index.php',
+ p:['Diese fünf Plugins müssen in einer aktuellen Version installiert sein. Der Marktplatz prüft beim Update, ob die anderen passen.'],
+ x:[['mod_booking','Buchung','Die Angebote der Anbieter.'],['local_shopping_cart','Warenkorb','Kauf, Rechnung, Storno.'],['paygw_stripe','Zahlungsart Stripe','Bezahlseite von Stripe.'],['local_stripeconnect','Stripe Connect','Geld direkt an das Stripe-Konto des Anbieters, Provision an die Plattform.'],['local_marketplace','Marktplatz','Anbieter, Provision, Abrechnung, Auszahlung.']],
+ s:()=>frame('…/admin/index.php',`<div class="crumb">Website-Administration › Mitteilungen</div><h3>Plugins prüfen</h3><div class="tbl"><table><tr><th>Plugin</th><th>Status</th></tr><tr><td>local_marketplace</td><td class="ok">Installieren</td></tr><tr><td>local_stripeconnect</td><td class="ok">Installieren</td></tr></table></div><span class="btn">Datenbank jetzt aktualisieren</span>`)},
+{t:'Stripe-Konto der Plattform vorbereiten',
+ w:'Stripe-Dashboard der Plattform (zuerst Testmodus, später live)',l:'',
+ p:['Bevor Moodle Konten für Anbieter anlegen kann, muss bei Stripe „Connect“ eingeschaltet sein. Menünamen können bei Stripe leicht abweichen.'],
+ x:[['Connect aktivieren','Plattform/Marktplatz, Konten = Express','Die Anbieter bekommen ein einfaches Stripe-Konto mit Express-Dashboard.'],['Gebühren und Verluste','trägt die Plattform','Passt zu Provision und Erstattungen in Moodle.'],['Plattformprofil, Branding','Name, Logo, Farbe','Sehen die Anbieter beim Einrichten bei Stripe.'],['Zahlungsarten','z. B. Karte, EPS','Kunden sehen nur, was hier aktiv ist.'],['Mindestguthaben bei Auszahlungen','Betrag in EUR','Erstattungen zieht Stripe zuerst vom Plattformguthaben ab; ist es zu niedrig, bleiben sie hängen.'],['Live-Betrieb','Plattformkonto verifizieren','Erst dann funktionieren echte Zahlungen.']],
+ s:()=>frame('dashboard.stripe.com › Connect',`<h3>Connect</h3>${row('Plattformtyp','Marktplatz')}${row('Kontotyp','Express')}${row('Gebühren und Verluste','Plattform')}${row('Branding','Name, Logo, Farbe')}`)},
+{t:'Plattform-Zahlungskonto mit Stripe anlegen',
+ w:'Website-Administration › Allgemein › Zahlungen › Zahlungskonten',l:'/payment/accounts.php',
+ p:['Lege ein Zahlungskonto für die Plattform an (z. B. „Plattform“) und füge die Zahlungsart Stripe hinzu. Die beiden Schlüssel findest du im Stripe-Dashboard der Plattform unter „Entwickler › API-Schlüssel“.'],
+ x:[['Name','Plattform','Damit du das Konto später in den Marktplatz-Einstellungen wiederfindest.'],['Stripe: Publishable Key','pk_…','Öffentlicher Schlüssel für die Bezahlseite.'],['Stripe: Secret Key','sk_…','Geheimer Schlüssel. Damit legt die Plattform für jeden Anbieter ein eigenes Stripe-Konto an.']],
+ n:'Ohne dieses Konto können Anbieter die Online-Zahlung nicht einrichten. Zum Testen die Test-Schlüssel (pk_test_…, sk_test_…) nehmen.',
+ s:()=>frame('…/payment/accounts.php',`<div class="crumb">Website-Administration › Allgemein › Zahlungen</div><h3>Zahlungskonten</h3><span class="btn">Zahlungskonto anlegen</span><div class="tbl"><table><tr><th>Name</th><th>Zahlungsarten</th></tr><tr><td>Plattform</td><td>Stripe ✓</td></tr></table></div><h3 style="margin-top:12px">Stripe</h3>${row('Publishable Key','pk_test_…')}${row('Secret Key','sk_test_…')}`)},
+{t:'Stripe-Nachrichten (Webhooks) registrieren',
+ w:'Einmal auf dem Server (Kommandozeile)',l:'',
+ p:['Über diese Nachrichten erfährt Moodle, dass bezahlt oder erstattet wurde oder ein Anbieterkonto freigeschaltet ist. Der Befehl legt bei Stripe zwei Empfänger an (Plattform und Connect) und speichert deren Geheimnis in Moodle.','Die ID des Plattform-Zahlungskontos steht in der Adresse, wenn du das Zahlungskonto bearbeitest. Die Website braucht dafür eine öffentlich erreichbare https-Adresse. Mehrfach ausführen schadet nicht.'],
+ n:'Testseite ohne öffentliche Adresse: siehe Anhang (stripe listen).',
+ s:()=>frame('Server › Terminal',`<code>php local/stripeconnect/cli/register_webhooks.php --paymentaccountid=4</code><p style="margin:8px 0 0">platform: created<br>connect: created</p>`)},
+{t:'Marktplatz-Einstellungen',
+ w:'Website-Administration › Plugins › Lokale Plugins › Marktplatz › Einstellungen',l:'/admin/settings.php?section=local_marketplace_settings',
+ p:['Hier sagst du dem Marktplatz, welches Konto die Stripe-Schlüssel hat, und legst Regeln für das Verkaufen fest.'],
+ x:[['Plattform-Zahlungskonto','Plattform (aus Schritt 3)','Von diesem Konto werden die Stripe-Schlüssel zu den Anbietern kopiert.'],['Aktuelle Version der Anbieterbedingungen','z. B. 2026-12','Leer = keine Bedingungen. Sonst darf nur verkaufen, wer diese Version akzeptiert hat. Neue Version = alle Anbieter müssen neu akzeptieren. Änderungen 30 Tage vorher per E-Mail ankündigen und die Version erst am Stichtag umstellen.'],['Text der Anbieterbedingungen','Text der Rechtsberatung','Wird Anbietern auf der Seite „Online-Zahlung“ zum Akzeptieren gezeigt. Deutsch und Englisch mit Mehrsprachen-Tags; dafür den Filter „Mehrsprachiger Inhalt“ aktivieren. Nach einer Textänderung die Version erhöhen.'],['Schuldengrenze','50','Wer mehr überfällige Schulden hat, darf nicht verkaufen. 0 = jede überfällige Schuld sperrt.'],['Zahlungsfrist für Schulden','30 Tage','Danach ist eine Schuld überfällig (Schritt 24). Gilt nur für neue Schulden.'],['Provision in Prozent','z. B. 10','Anteil vom bezahlten Preis, den die Plattform bei Online-Zahlungen über Stripe einbehält. Stripe zieht ihn automatisch ab, der Rest geht an den Anbieter.'],['Fixe Provision pro Artikel','z. B. 0.50','Zusätzlicher Betrag pro verkauftem Artikel. Nie mehr als der Preis des Artikels. Die Buchungsgebühr geht immer ganz an die Plattform.'],['Zahlungsabwicklung in Prozent','z. B. 1.5','Kommt zur Provision dazu und deckt die Stripe-Kosten. Wird bei einer Erstattung an Kunden nicht zurückgegeben – der Anbieter bekommt nur die Provision anteilig zurück.'],['Zahlungsabwicklung pro Artikel','z. B. 0.25','Fixer Teil der Zahlungsabwicklung pro verkauftem Artikel. Provision und Abwicklung zusammen sind nie höher als der Preis.'],['Mindestauszahlung','50','Fällige Beträge darunter werden nicht ausgezahlt, sie sammeln sich. Ab Tag 85 nach dem ältesten fälligen Verkauf gehen sie trotzdem raus (Stripe würde sonst an Tag 90 selbst auszahlen). 0 = jeden fälligen Betrag auszahlen.'],['Kleinbetragsgebühr','2.50','Wird nur bei der Pflichtauszahlung an Tag 85 unter dem Mindestbetrag abgezogen. Ist das Guthaben nicht höher als die Gebühr, wird es ganz einbehalten und nichts ausgezahlt.'],['Anfechtungsgebühren an Anbieter weiterverrechnen','an','Gebühren, die Stripe bei Anfechtungen behält, werden zur Schuld des Anbieters (Schritt 25). Abschalten, solange die Rechtsberatung das nicht freigegeben hat; dann trägt die Plattform sie.'],['Gebühr für das Bestreiten','20.00','Betrag, den der Anbieter bestätigt, bevor er das Bestreiten beantragt. Verrechnet wird nur bei verlorener Anfechtung, und zwar der Betrag, den Stripe tatsächlich behält.']],
+ s:()=>frame('…/admin/settings.php?section=local_marketplace_settings',`<div class="crumb">Website-Administration › Plugins › Lokale Plugins › Marktplatz</div><h3>Einstellungen</h3>${row('Aktuelle Version der Anbieterbedingungen','2026-12')}${row('Text der Anbieterbedingungen','[Editor]')}${row('Schuldengrenze','50')}${row('Zahlungsfrist für Schulden','30 Tage')}${row('Plattform-Zahlungskonto','Plattform ▾')}${row('Provision in Prozent','10')}${row('Fixe Provision pro Artikel','0.50')}${row('Zahlungsabwicklung in Prozent','1.5')}${row('Zahlungsabwicklung pro Artikel','0.25')}${row('Mindestauszahlung','50')}${row('Kleinbetragsgebühr','2.50')}${chk('Anfechtungsgebühren an Anbieter weiterverrechnen','')}${row('Gebühr für das Bestreiten','20.00')}`)},
+{t:'Warenkorb-Einstellungen',
+ w:'Website-Administration › Plugins › Lokale Plugins › Warenkorb › Einstellungen',l:'/admin/settings.php?section=local_shopping_cart_settings',
+ p:['Diese Schalter machen aus dem normalen Warenkorb einen Marktplatz-Warenkorb.'],
+ x:[['Erlaube andere Zahlungsanbieter','an','Sonst gehen alle Zahlungen an ein einziges Konto statt an den jeweiligen Anbieter.'],['Zahlungskonto pro Artikel erforderlich','an','Ein Angebot ohne Anbieterkonto kann nicht gekauft werden, statt dass das Geld versehentlich bei der Plattform landet.'],['Guthaben für Kunden abschalten','an','Das Geld gehört dem Anbieter, nicht der Plattform. Bei einem Storno gibt es daher kein Guthaben; die Admins bekommen stattdessen eine Nachricht, wie viel zurückzuzahlen ist.'],['Gutscheincode aktiviert','an','Damit Anbieter eigene Gutscheine anlegen können.'],['Rechnungsplattform','Nur Rechnungsnummer speichern','Dann bekommt jede Rechnung eine fortlaufende Nummer. Jeder Anbieter hat automatisch seinen eigenen Nummernkreis.'],['Rechnungsnummernkreis pro Kostenstelle','leer lassen','Nur für Verkäufe ohne Anbieter nötig. Anbieter bekommen ihren Nummernkreis aus den Anbieterdaten.']],
+ s:()=>frame('…/admin/settings.php?section=local_shopping_cart_settings',`<div class="crumb">Website-Administration › Plugins › Lokale Plugins › Warenkorb</div><h3>Einstellungen</h3>${chk('Erlaube andere Zahlungsanbieter','Zahlungen gehen an das Konto des Anbieters')}${chk('Zahlungskonto pro Artikel erforderlich','kein Ausweichen auf das Plattformkonto')}${chk('Guthaben für Kunden abschalten','Rückzahlungen werden den Admins gemeldet')}${chk('Gutscheincode aktiviert','')}${row('Rechnungsplattform','Nur Rechnungsnummer speichern')}`)},
+{t:'Steuern',
+ w:'Website-Administration › Plugins › Lokale Plugins › Warenkorb › Warenkorb Steuern',l:'/admin/settings.php?section=local_shopping_cart_tax_settings',
+ p:['Jede Buchungsoption hat eine Steuerkategorie (z. B. A = Kurs vor Ort, E = Online-Kurs). Hier legst du fest, welcher Steuersatz pro Land und Kategorie gilt. Für Anbieter rechnet das System automatisch richtig: Leistungen vor Ort mit dem Satz des Anbieterlands, Online-Leistungen an Privatkunden mit dem Satz des Kundenlands, Kleinunternehmer ohne Steuer.'],
+ x:[['MWSt aktivieren','an','Ohne diesen Schalter wird keine Steuer berechnet.'],['Steuerkategorien und anwendbare Steuersätze','AT A:20 B:10 E:20<br>DE A:19 B:7 E:19<br>default A:0 B:0 E:0','Eine Zeile pro Land: Kategorie und Satz in Prozent.'],['Steuerkategorien für Leistungen vor Ort','A,B','Diese Kategorien werden im Land des Anbieters versteuert.'],['Steuerkategorien für Online-Leistungen','E','Diese Kategorien werden bei Privatkunden im Land des Kunden versteuert (OSS); Firmen im EU-Ausland bekommen Reverse Charge.']],
+ n:'Die Sätze sind Beispiele. Bitte mit der Steuerberatung abstimmen.',
+ s:()=>frame('…/admin/settings.php?section=local_shopping_cart_tax_settings',`<h3>Warenkorb Steuern</h3>${chk('MWSt aktivieren','')}${row('Steuerkategorien','AT A:20 B:10 E:20 · DE A:19 B:7 E:19')}${row('Kategorien vor Ort','A,B')}${row('Kategorien online','E')}`)},
+{t:'Kassenbeleg mit Anbieterdaten',
+ w:'Website-Administration › Plugins › Lokale Plugins › Warenkorb › Einstellungen › HTML-Vorlage zur Erstellung von Kassenbelegen',l:'/admin/settings.php?section=local_shopping_cart_settings',
+ p:['Die Rechnung lautet auf den Anbieter, nicht auf die Plattform. Damit seine Daten auf dem Beleg stehen, setze in der Vorlage diese Platzhalter ein:'],
+ x:[['[[seller_name]]','Name des Anbieters',''],['[[seller_address]]','Anschrift des Anbieters',''],['[[seller_vatid]]','USt-ID des Anbieters',''],['[[tax_note]]','Steuerhinweis','z. B. Kleinunternehmerregelung oder Reverse Charge'],['[[platform_note]]','„Verkauft über …“','Hinweis, dass die Plattform nur vermittelt'],['[[original_invoice_number]]','Nummer der ursprünglichen Rechnung','nur auf Stornorechnungen']],
+ s:()=>frame('Kassenbeleg (PDF)',`<div class="receipt"><b>Anna Muster Yoga e.U.</b><br>Hauptstraße 1<br>1010 Wien<div class="r" style="margin-top:8px"><span>Rechnung DYA-1</span><span>07.12.2026</span></div><div class="r"><span>Yoga am Morgen</span><span>25,00 EUR</span></div><div class="r"><span>USt</span><span>0,00 EUR</span></div><p style="margin:8px 0 0;color:var(--soft)">Kleinunternehmer gemäß § 6 Abs. 1 Z 27 UStG<br>Verkauft über sofabooking.com</p></div>`)},
+{t:'Rolle „Anbieter“ prüfen',
+ w:'Website-Administration › Nutzer/innen › Rechte ändern › Rollen verwalten',l:'/admin/roles/manage.php',
+ p:['Anbieter sollen im eigenen Kurs ihre Daten, die Online-Zahlung und Gutscheine verwalten, aber nichts anderes auf der Plattform. Dafür legt das Marktplatz-Plugin bei der Installation die Rolle „Anbieter“ selbst an: Vorlage „Trainer/in“, im Kurs vergebbar, Manager dürfen sie vergeben. Du musst nichts anlegen, nur prüfen, dass sie in der Liste steht. Zusätzlich zu den Trainer-Rechten hat sie:'],
+ x:[['local/marketplace:manageprovider','Erlauben','Zeigt im Kurs „Anbieterdaten“ und „Online-Zahlung“.'],['local/shopping_cart:editcoupons','Erlauben','Zeigt im Kurs „Gutscheine“ (nur eigene).']],
+ n:'Die Rolle bekommt der Anbieter nur in seinem eigenen Kurs (Schritt 13). Fehlt eines der zwei Rechte, setzt es das nächste Plugin-Update wieder.',
+ s:()=>frame('…/admin/roles/define.php',`<h3>Rolle bearbeiten</h3>${row('Kurzbezeichnung','marketplaceprovider')}${row('Vollständiger Name','Anbieter')}${row('Archetyp','Trainer/in')}${chk('Kurs','Kontext, in dem die Rolle vergeben wird')}${chk('local/marketplace:manageprovider','Eigene Anbieterdaten verwalten')}${chk('local/shopping_cart:editcoupons','Kann Gutscheine verwalten')}`)},
+{t:'Cron prüfen',
+ w:'Website-Administration › Server › Geplante Vorgänge',l:'/admin/tool/task/scheduledtasks.php',
+ p:['Der Moodle-Cron muss regelmäßig laufen (z. B. jede Minute). Ohne ihn gibt es keine Auszahlungen und keine automatischen Wiederholungen.'],
+ x:[['Stripe-Status noch nicht bereiter Anbieter abgleichen','stündlich','Holt den Stand bei Stripe, falls eine Nachricht verloren ging.'],['Auszahlungen freigeben','stündlich','Wiederholt zuerst Geldbewegungen bei Anfechtungen, holt offene Schulden zurück und zahlt dann fällige Beträge an die Anbieter aus.'],['Erstattungen verarbeiten','automatisch','Erstattet Stornos über Stripe, wiederholt Fehlschläge.'],['Gebühren-Erstattungen wiederholen','stündlich','Holt den Provisionsanteil zurück, wenn Stripe es beim ersten Mal ablehnte.']],
+ s:()=>frame('…/admin/tool/task/scheduledtasks.php',`<div class="crumb">Website-Administration › Server › Geplante Vorgänge</div><div class="tbl"><table><tr><th>Vorgang</th><th>Nächster Lauf</th></tr><tr><td>Stripe-Status abgleichen</td><td>in 12 Min.</td></tr><tr><td>Auszahlungen freigeben</td><td>in 18 Min.</td></tr></table></div>`)},
+]},
+{h:'Teil B: Einen neuen Anbieter aufnehmen',p:'Machst du für jeden neuen Anbieter. Dauert etwa fünf Minuten.',steps:[
+{t:'Kurs für den Anbieter anlegen',
+ w:'Website-Administration › Kurse › Kurse und Kategorien verwalten › Neuen Kurs anlegen',l:'/course/edit.php',
+ p:['Ein ganz normaler Kurs, z. B. „Yoga Anna“. Darin legt der Anbieter später seine Buchungsoptionen an. Füge eine Aktivität „Buchung“ hinzu.'],
+ x:[['Vollständiger Kursname','Name des Anbieters','So erkennt man den Kurs in Listen wieder.']],
+ s:()=>frame('…/course/edit.php',`<h3>Neuen Kurs anlegen</h3>${row('Vollständiger Kursname','Yoga Anna')}${row('Kurzer Kursname','YOGA-ANNA')}${row('Kursbereich','Anbieter')}`)},
+{t:'Anbieter anlegen',
+ w:'Website-Administration › Plugins › Lokale Plugins › Marktplatz › Anbieter › Anbieter hinzufügen',l:'/local/marketplace/providers.php',
+ p:['Verbindet den Kurs mit dem Anbieter. Beim Speichern legt das System automatisch das Zahlungskonto im Kurs an.'],
+ x:[['Anbieterkurs','Kurs aus Schritt 11','Alle Angebote in diesem Kurs gehören dem Anbieter.'],['Status','Entwurf, später Aktiv','Im Entwurf kann noch nichts verkauft werden. Erst auf „Aktiv“ stellen, wenn alles stimmt.'],['Kontaktperson','Moodle-Konto des Anbieters','Bekommt Nachrichten, z. B. wenn Stripe Angaben braucht, und wird automatisch mit der Rolle „Anbieter“ eingeschrieben.'],['Kostenstelle, Präfix der Rechnungsnummern','leer lassen','Werden automatisch vorgeschlagen (z. B. „YA-“). Danach kann sie nur ein Admin ändern.'],['Rechtsträger','e.U. → Einzelperson oder Einzelunternehmen','„Gesellschaft oder Verein“ nur für GmbH, OG, KG, AG, Vereine. Stripe fragt je nachdem andere Daten ab (bei Gesellschaften z. B. Geschäftsführung und Eigentümer). Bei Stripe später nicht mehr änderbar. Steht „e.U.“ im Namen und ist „Gesellschaft“ gewählt, kommt eine Fehlermeldung.'],['Rechtliche Daten','Name, Rechtsform, Adresse, Land, E-Mail','Stehen auf der Rechnung. Das Land entscheidet über Steuer und Stripe.'],['Umsatzsteuer','Status, USt-ID, Steuerhinweis','z. B. Kleinunternehmerregelung mit dem passenden Hinweistext.'],['Steuerdaten (DAC7)','Steuernummer, Geburtsdatum …','Pflichtmeldung an das Finanzamt. Wird verschlüsselt gespeichert. Kann auch der Anbieter selbst eintragen.']],
+ s:()=>frame('…/local/marketplace/providers.php',`<div class="crumb">Website-Administration › Plugins › Lokale Plugins › Marktplatz</div><h3>Anbieter</h3><span class="btn">Anbieter hinzufügen</span><div class="tbl"><table><tr><th>Rechtlicher Name</th><th>Kostenstelle</th><th>Präfix</th><th>Status</th><th>Darf verkaufen</th></tr><tr><td>Anna Muster Yoga e.U.</td><td>Yoga Anna</td><td>YA-</td><td>Aktiv</td><td class="ok">Ja</td></tr><tr><td>Paul Pilates GmbH</td><td>Paul Pilates</td><td>PP-</td><td>Entwurf</td><td class="no">nicht aktiv</td></tr></table></div>`)},
+{t:'Einschreibung prüfen',
+ w:'Im Anbieterkurs: Teilnehmer/innen',l:'/user/index.php?id=…',
+ p:['Beim Speichern des Anbieters wird die Kontaktperson automatisch mit der Rolle „Anbieter“ (Schritt 9) in den Kurs eingeschrieben. Fehlt die manuelle Einschreibung im Kurs, wird sie angelegt. Wechselst du die Kontaktperson, verliert die alte nur die Rolle und bleibt eingeschrieben. Danach sieht sie im Kurs unter „Mehr“ die Punkte „Anbieterdaten“, „Online-Zahlung“, „Abrechnung“ und „Gutscheine“.'],
+ x:[['Rolle','Anbieter','Nur im eigenen Kurs; so sieht der Anbieter keine fremden Daten.']],
+ s:()=>frame('…/user/index.php',`<h3>Nutzer/innen einschreiben</h3>${row('Nutzer/innen','Anna Muster')}${row('Kursrolle zuweisen','Anbieter')}<span class="btn">Ausgewählte Nutzer/innen einschreiben</span>`)},
+{t:'Prüfen: Darf der Anbieter verkaufen?',
+ w:'Website-Administration › Plugins › Lokale Plugins › Marktplatz › Anbieter',l:'/local/marketplace/providers.php',
+ p:['Die Spalte „Darf verkaufen“ zeigt „Ja“ oder den Grund, warum nicht. Erst wenn hier „Ja“ steht, können Kunden bei diesem Anbieter kaufen.','Solange nicht „Ja“ dort steht, bleiben die Angebote des Anbieters sichtbar, aber statt „Buchen“ steht „Derzeit nicht buchbar“. Anbieter und Admins sehen dahinter auch den Grund, z. B. „Derzeit nicht buchbar: nicht aktiv“. Liegt ein Angebot schon im Warenkorb, lehnt die Online-Zahlung ab; es fließt kein Geld.','Kunden finden die Angebote über den Anbieterkurs: Link weitergeben oder auf der Startseite verlinken. Ein gemeinsamer Marktplatz-Katalog über alle Anbieter kommt noch.'],
+ x:[['nicht aktiv','Status auf „Aktiv“ stellen',''],['Zahlungskonto fehlt oder ist deaktiviert','Zahlungskonto im Kurs prüfen','Website-Administration › Allgemein › Zahlungen › Zahlungskonten'],['keine Zahlungsart aktiviert','Online-Zahlung einrichten (Schritt 16) oder eine andere Zahlungsart am Konto einschalten',''],['Stripe-Konto nicht bereit','Anbieter muss bei Stripe fehlende Angaben nachtragen','Steht auf seiner Seite „Online-Zahlung“.'],['Anbieterbedingungen nicht akzeptiert','Anbieter akzeptiert sie auf „Online-Zahlung“ (Schritt 16)',''],['überfällige Schulden','Schuld begleichen lassen oder erlassen (Schritt 24)','Die Spalte „Schulden“ zeigt den offenen Betrag.'],['Plan abgelaufen','kommt mit einer späteren Ausbaustufe','']],
+ s:()=>frame('…/local/marketplace/providers.php',`<div class="tbl"><table><tr><th>Anbieter</th><th>Status</th><th>Darf verkaufen</th><th>Abrechnung</th><th>Schulden</th></tr><tr><td>Anna Muster Yoga e.U.</td><td>Aktiv</td><td class="ok">Ja</td><td>Öffnen</td><td>14,14 EUR</td></tr><tr><td>Paul Pilates GmbH</td><td>Entwurf</td><td class="no">nicht aktiv</td><td>Öffnen</td><td>0,00 EUR</td></tr></table></div>`)}
+]},
+{h:'Teil C: Was der Anbieter selbst macht',p:'Diese Schritte erledigt der Anbieter in seinem Kurs. Du kannst ihm diesen Teil weitergeben.',steps:[
+{t:'Eigene Daten pflegen',
+ w:'Im eigenen Kurs: Mehr › Anbieterdaten',l:'/local/marketplace/provider.php?courseid=…',
+ p:['Der Anbieter ändert Name, Adresse, Umsatzsteuer und Steuerdaten (DAC7). Status, Kostenstelle und Rechnungsnummern kann er nicht ändern; das macht die Plattform.'],
+ n:'Steuernummer und Geburtsdatum werden nach dem Speichern nicht mehr angezeigt (Datenschutz). Ein leeres Feld behält den gespeicherten Wert.',
+ s:()=>frame('…/course/view.php',`<h3>Yoga Anna</h3><div><span class="btn sec">Kurs</span><span class="btn sec">Einstellungen</span><span class="btn sec">Mehr ▾</span></div><div class="menu"><div class="hl">Anbieterdaten</div><div>Online-Zahlung</div><div>Abrechnung</div><div>Anfechtungen</div><div>Gutscheine</div></div>${row('Umsatzsteuerstatus','Kleinunternehmerregelung')}${row('Steuerhinweis auf Belegen','Kleinunternehmer gemäß § 6 Abs. 1 Z 27 UStG')}`)},
+{t:'Online-Zahlung mit Stripe einrichten',
+ w:'Im eigenen Kurs: Mehr › Online-Zahlung',l:'/local/marketplace/onboarding.php?courseid=…',
+ p:['Zuerst stehen oben die Anbieterbedingungen. Der Anbieter liest sie, setzt das Häkchen und klickt „Bedingungen akzeptieren“. Ohne Zustimmung sind seine Angebote nicht buchbar und Stripe lässt sich nicht starten. Gespeichert werden Version und Datum, das Protokoll zeigt, wer akzeptiert hat. Gibt es eine neue Version, erscheint der Kasten wieder.','Mit „Online-Zahlung mit Stripe einrichten“ wird der Anbieter zu Stripe geleitet und gibt dort seine Bank- und Firmendaten ein. Danach kommt er auf diese Seite zurück. Das Geld seiner Kunden geht dann direkt auf sein Stripe-Konto.','Die Seite zeigt immer den Stand: nicht eingerichtet, Stripe braucht noch Angaben, funktioniert oder ausgeschaltet. Online bezahlt werden kann erst, wenn Stripe „funktioniert“ meldet. Braucht Stripe noch etwas, steht darunter „Stripe braucht noch:“ mit wenigen Themen, z. B. „Firmendaten“, „Personen im Unternehmen“ oder „Bankkonto für Auszahlungen“; mit „Bei Stripe fortsetzen“ ergänzt der Anbieter sie. Kommt ein neues Thema dazu, bekommt die Kontaktperson eine Nachricht. Steht nach dem Ausfüllen noch „Stripe braucht noch Angaben“, obwohl bei Stripe alles erledigt ist: Moodle gleicht stündlich nach, oder die Seite einfach neu öffnen.'],
+ n:'Geht nur für Anbieter aus EU/EWR-Ländern und mit E-Mail-Adresse in den Anbieterdaten. Voraussetzung auf der Plattform: Schritte 3 und 5.',
+ s:()=>frame('…/local/marketplace/onboarding.php',`<h3>Online-Zahlung</h3><p style="margin:0 0 8px">Mit einem Stripe-Konto können Ihre Kundinnen und Kunden online bezahlen. Der Schritt ist freiwillig.</p><b>Anbieterbedingungen</b><div class="alert">Bitte akzeptieren Sie die Anbieterbedingungen, bevor Sie auf der Plattform verkaufen. Bis dahin können Ihre Angebote nicht gebucht werden.</div><div style="border:1px solid var(--rule);border-radius:6px;padding:8px;margin:8px 0;color:var(--soft)">1. Gebühren … 2. Auszahlung … 3. Erstattungen …</div><p style="margin:0 0 8px">☐ Ich habe die Anbieterbedingungen gelesen und akzeptiere sie.</p><span class="btn">Bedingungen akzeptieren</span><p style="margin:12px 0 0"><b>Online-Zahlung</b></p><div class="alert" style="background:var(--panel);border-color:var(--rule)">Die Online-Zahlung ist noch nicht eingerichtet.</div><p style="margin:8px 0;color:var(--soft)">Bezahlt wird in Euro.</p><span class="btn">Online-Zahlung mit Stripe einrichten</span>`)},
+{t:'Buchungsoptionen anlegen',
+ w:'Im eigenen Kurs: Buchung › Neue Buchungsoption',l:'/course/view.php?id=…',
+ p:['Wie gewohnt mit Preis anlegen. Das Zahlungskonto ist schon richtig gesetzt und kann nicht geändert werden, damit das Geld sicher beim richtigen Anbieter ankommt.'],
+ s:()=>frame('…/mod/booking/editoptions.php',`<h3>Buchungsoption bearbeiten › Warenkorb</h3>${row('Preis','25,00 EUR')}${row('Zahlungskonto','Anna Muster Yoga e.U.',true)}`)},
+{t:'Gutscheine anlegen',
+ w:'Im eigenen Kurs: Mehr › Gutscheine',l:'/local/shopping_cart/coupons.php?contextid=…',
+ p:['Gutscheine des Anbieters gelten nur für seine eigenen Angebote. Ein anderer Anbieter darf denselben Code noch einmal verwenden.'],
+ s:()=>frame('…/local/shopping_cart/coupons.php',`<h3>Gutscheine verwalten</h3><span class="btn">Gutschein hinzufügen</span><div class="tbl"><table><tr><th>Code</th><th>Rabatt</th><th>Aktiv</th></tr><tr><td>SOMMER</td><td>10 %</td><td>Ja</td></tr></table></div>`)},
+{t:'Abrechnung ansehen',
+ w:'Im eigenen Kurs: Mehr › Abrechnung (Admins: Anbieterliste › Spalte „Abrechnung“ › Öffnen)',l:'/local/marketplace/statement.php?courseid=…',
+ p:['Oben vier Kacheln: „Noch nicht fällig“ (Online-Zahlungen vor Ende der Stornofrist), „Fällig“ (kommt mit der nächsten Auszahlung, sobald die Mindestauszahlung erreicht ist), „Ausgezahlt“ (auf dem Bankkonto) und „Gebühren“ (Provision und Kleinbetragsgebühren).','Darunter alle Verkäufe mit Preis, Rabatt, Provision, Anteil des Anbieters, Erstattung, Fälligkeitsdatum und Status, und alle Auszahlungen. „Direkt“ heißt: vor Ort oder über den eigenen Zahlungsanbieter bezahlt, das Geld hat der Anbieter schon. Mit „Stripe-Dashboard öffnen“ geht es zu den Bankdaten bei Stripe. Die Seite ist nur zum Ansehen.'],
+ n:'Erstattungen stehen in der Spalte „Erstattet“ und sind von den Kacheln schon abgezogen; ganz erstattete Verkäufe haben den Status „Erstattet“. Was eine Erstattung übrig lässt (der Abwicklungsteil der Provision, oder eine Erstattung nach der Auszahlung), steht negativ unter „Fällig“ und wird von der nächsten Auszahlung abgezogen. Schuldet der Anbieter der Plattform Geld, kommen die Kachel „Offene Schulden“ und die Tabelle „Schulden bei der Plattform“ dazu. Angefochtene Verkäufe haben den Status „Angefochten“ und werden nicht ausgezahlt (Schritt 25).',
+ s:()=>frame('…/local/marketplace/statement.php',`<h3>Abrechnung: Anna Muster Yoga e.U.</h3><div class="tbl"><table><tr><th>Noch nicht fällig</th><th>Fällig</th><th>Ausgezahlt</th><th>Gebühren</th></tr><tr><td>18,00 EUR</td><td>9,00 EUR</td><td>9,50 EUR</td><td>5,50 EUR</td></tr></table></div><span class="btn sec">Stripe-Dashboard öffnen</span><p style="margin:12px 0 4px"><b>Verkäufe</b></p><div class="tbl"><table><tr><th>Datum</th><th>Artikel</th><th>Zahlung</th><th>Preis</th><th>Provision</th><th>Ihr Anteil</th><th>Fällig am</th><th>Status</th></tr><tr><td>09.12.26</td><td>Yoga Basis</td><td>Online</td><td>20,00 EUR</td><td>2,00 EUR</td><td>18,00 EUR</td><td>16.12.26</td><td>Noch nicht fällig</td></tr><tr><td>01.12.26</td><td>Yoga Basis</td><td>Direkt</td><td>30,00 EUR</td><td></td><td>30,00 EUR</td><td></td><td>Direkt an Sie bezahlt</td></tr></table></div><p style="margin:12px 0 4px"><b>Auszahlungen</b></p><div class="tbl"><table><tr><th>Datum</th><th>Betrag</th><th>Gebühr</th><th>Ausgezahlt von</th><th>Status</th></tr><tr><td>02.12.26</td><td>9,50 EUR</td><td>0,50 EUR</td><td>Plattform</td><td>Bezahlt</td></tr></table></div>`)}
+]},
+{h:'Teil D: Was im Betrieb passiert',p:'Nichts einzustellen. Gut zu wissen, wenn Fragen kommen.',steps:[
+{t:'Ein Anbieter pro Warenkorb',w:'Beim Kaufen',l:'',
+ p:['Liegt schon ein Angebot von Anbieter A im Warenkorb, wird ein Angebot von Anbieter B abgelehnt. Grund: Jede Zahlung geht an genau ein Anbieterkonto.','Beim Bezahlen über Stripe steht der Name des Angebots im Checkout, bei mehreren z. B. „Yoga Basics + 2 weitere“. Ein Feld für Rabattcodes von Stripe gibt es dort nicht: Rabatte laufen nur über die Gutscheine des Anbieters, damit Provision und Abrechnung zum bezahlten Preis passen.'],
+ s:()=>frame('…/mod/booking/view.php',`<div class="alert"><b>Anderer Anbieter</b><br>Ihr Warenkorb enthält Angebote von Anna Muster Yoga e.U. Bitte schließen Sie zuerst den Kauf ab oder leeren Sie den Warenkorb.</div>`)},
+{t:'Rechnung und Storno',w:'Nach dem Kauf',l:'',
+ p:['Jede Rechnung bekommt die nächste Nummer aus dem Kreis des Anbieters (z. B. YA-1, YA-2). Ein Storno bekommt eine eigene Nummer und verweist auf die ursprüngliche Rechnung.'],
+ s:()=>frame('Kassenbeleg (PDF)',`<div class="receipt"><b>Anna Muster Yoga e.U.</b><div class="r" style="margin-top:8px"><span>Stornorechnung YA-2</span><span>08.12.2026</span></div><div class="r"><span>zu Rechnung YA-1</span><span>-25,00 EUR</span></div></div>`)},
+{t:'Erstattung bei Storno',w:'Website-Administration › Plugins › Lokale Plugins › Warenkorb › Offene Erstattungen',l:'/local/shopping_cart/refunds.php',
+ p:['Weil es kein Guthaben gibt, geht das Geld bei einem Storno zurück auf das ursprüngliche Zahlungsmittel. Online über Stripe bezahlt: Stripe erstattet automatisch (minus Stornogebühr), nichts zu tun. Scheitert das, wird es stündlich wiederholt; nach drei Versuchen kommt die Nachricht „Rückzahlung erforderlich“.','Läuft bei der Bank eine Anfechtung der Zahlung, lehnt Moodle Storno und Erstattung mit einem Hinweis ab; das Geld bekommt der Kunde dann über die Bank (Schritt 25).','Bar oder Kassa bezahlte Beträge kann der Warenkorb nicht selbst erstatten: Die Admins bekommen „Rückzahlung erforderlich“. Geld überweisen, dann hier „Extern erstattet“ klicken (Überweisungsreferenz als Hinweis). Erst dann steht die Erstattung im Kassabericht. Diese Seite können auch Kassierer:innen öffnen.','Buchungsoption absagen: in der Liste der Buchungsoptionen im Menü der Option „Storniere diese Buchungsoption“ wählen, Grund eingeben, speichern. Anbieter können das bei Optionen, die sie selbst angelegt haben oder bei denen sie Trainer:in sind, Admins bei allen. Jeder Käufer bekommt automatisch den vollen Preis zurück, ohne Stornogebühr und auch nach Ende der Stornofrist. Der Anbieter trägt die Kosten wie bei einem Storno.'],
+ s:()=>frame('…/local/shopping_cart/refunds.php',`<h3>Offene Erstattungen</h3><div class="tbl"><table><tr><th>Datum</th><th>Person</th><th>Artikel</th><th>Betrag</th><th>Status</th><th></th></tr><tr><td>09.12.2026</td><td>Max Kunde</td><td>Yoga am Morgen</td><td>20,00 EUR</td><td>Extern zu erstatten</td><td><span class="btn">Extern erstattet</span></td></tr><tr><td>09.12.2026</td><td>Eva Beispiel</td><td>Pilates</td><td>15,00 EUR</td><td>Fehlgeschlagen</td><td><span class="btn">Erneut versuchen</span></td></tr></table></div>`)},
+{t:'Übersicht der Stripe-Konten',w:'Website-Administration › Plugins › Lokale Plugins › Stripe-Connect-Konten',l:'/local/stripeconnect/accounts.php',
+ p:['Zeigt für jedes Zahlungskonto, ob es über das Plattformkonto oder über ein eigenes Stripe-Konto des Anbieters (Express) läuft. Nur zum Nachschauen, z. B. im Support.'],
+ s:()=>frame('…/local/stripeconnect/accounts.php',`<h3>Stripe-Connect-Konten</h3><div class="tbl"><table><tr><th>Zahlungskonto</th><th>Modus</th><th>Express-Konto</th></tr><tr><td>Anna Muster Yoga e.U.</td><td>Express</td><td>acct_…</td></tr><tr><td>Plattform</td><td>Plattform</td><td>-</td></tr></table></div>`)},
+{t:'Schulden von Anbietern',w:'Website-Administration › Plugins › Lokale Plugins › Marktplatz › Schulden',l:'/local/marketplace/debts.php',
+ p:['Eine Schuld entsteht automatisch, wenn die Plattform eine Online-Zahlung selbst zurücküberweist und „Extern erstattet“ klickt (Schritt 22): Der Anteil des Anbieters liegt dann noch bei ihm. Beispiel: 25,00 EUR erstattet, minus 0,86 EUR zurückgegebene Provision = 24,14 EUR Schuld. Alles andere, z. B. eine offene Rechnung, trägst du mit „Schuld eintragen“ ein.','Vor jeder Auszahlung (stündlich) holt Moodle offene Schulden aus dem Stripe-Guthaben des Anbieters zurück: zuerst aus dem Verkauf, zu dem die Schuld gehört, dann aus fälligen Verkäufen. Andere noch nicht fällige Verkäufe bleiben unberührt. Solange eine Schuld offen ist und fälliges Geld da ist, wird nichts ausgezahlt.','Hat der Anbieter überwiesen, klicke „Als bezahlt eintragen“. „Erlassen“ können nur Website-Admins, mit Begründung; das lässt sich nicht rückgängig machen.'],
+ n:'30 Tage nach dem Entstehen ist eine Schuld überfällig. Über der Schuldengrenze (50 EUR) sind die Angebote des Anbieters dann „Derzeit nicht buchbar“, bis genug beglichen ist. 7 Tage vorher bekommt die Kontaktperson eine Nachricht.',
+ s:()=>frame('…/local/marketplace/debts.php',`<h3>Schulden</h3><span class="btn">Schuld eintragen</span><div class="tbl"><table><tr><th>Anbieter</th><th>Betrag</th><th>Offen</th><th>Zahlbar bis</th><th>Status</th></tr><tr><td>Anna Muster Yoga e.U.</td><td>24,14 EUR</td><td>14,14 EUR</td><td>13.01.2027</td><td>Offen</td></tr></table></div><p style="margin:12px 0 0"><span class="btn sec">Als bezahlt eintragen</span> <span class="btn sec">Erlassen</span></p>`)},
+{t:'Anfechtungen (Chargebacks)',w:'Website-Administration › Plugins › Lokale Plugins › Marktplatz › Anfechtungen (Anbieter: im eigenen Kurs Mehr › Anfechtungen)',l:'/local/marketplace/disputes.php',
+ p:['Ein Kunde kann eine Zahlung bei seiner Bank anfechten. Stripe bucht dann Betrag und Anfechtungsgebühr (20 EUR) bei der Plattform ab. Moodle holt sofort den Anteil des Anbieters von seinem Stripe-Guthaben zurück, auch wenn es dadurch negativ wird, und zahlt den Verkauf nicht aus. Was Stripe nicht zurückholen lässt, wird eine Schuld (Schritt 24). Storno und Erstattung dieser Zahlung sind gesperrt. Kontaktperson und Admins bekommen bei jedem Schritt eine Nachricht.','Der Anbieter entscheidet, ob bestritten wird. Bis zu seiner Frist (3 Tage vor der Frist von Stripe) klickt er auf „Bestreiten“, lädt Nachweise hoch (z. B. Buchungsbestätigung, Anwesenheitsliste, Schriftverkehr), schreibt eine Erklärung und bestätigt die zusätzliche Gebühr. Du bekommst „… möchte eine Anfechtung bestreiten“, lädst die Nachweise hier herunter und reichst sie im Stripe-Dashboard (Zahlungen › Anfechtungen) bis zur Stripe-Frist ein. Ohne Antrag gilt die Anfechtung als akzeptiert, Stripe schließt sie als verloren. Einspruch gegen eine verlorene Anfechtung gibt es nicht.'],
+ x:[['Gewonnen','Anteil wird zurücküberwiesen','Der Verkauf wird normal ausgezahlt. Eine Schuld aus der Anfechtung wird erlassen; die Anfechtungsgebühr, die Stripe behält, wird eine neue Schuld.'],['Verloren','wie eine volle Erstattung','Der Anbieter trägt die Zahlung abzüglich des Tarifanteils der Provision. Dazu kommen als Schuld der Abwicklungsteil der Provision und die Gebühren (Anfechtung, beim Bestreiten zusätzlich das Bestreiten).'],['Rückfrage der Bank','nur Auszahlung angehalten','Ohne Abbuchung: keine Rückholung, kein Bestreiten, keine Gebühr.']],
+ n:'Ist in Schritt 5 „Anfechtungsgebühren an Anbieter weiterverrechnen“ aus, trägt die Plattform die Gebühren. Lehnt Stripe eine Geldbewegung ab, versucht Moodle es stündlich weiter; nach drei Fehlschlägen kommt eine Nachricht.',
+ s:()=>frame('…/local/marketplace/disputes.php',`<div class="crumb">Website-Administration › Plugins › Lokale Plugins › Marktplatz</div><h3>Anfechtungen</h3><div class="tbl"><table><tr><th>Datum</th><th>Artikel</th><th>Betrag</th><th>Grund</th><th>Frist</th><th>Status</th><th>Geld</th><th>Nachweise</th></tr><tr><td>15.12.26</td><td>Demo Yoga Wochenende</td><td>100,00 EUR</td><td>Leistung nicht erhalten</td><td>02.01.27</td><td>Bestreiten beantragt</td><td>Zurückgeholt: 94,59 EUR</td><td>anwesenheit.pdf</td></tr></table></div>`)}
+]}
+];
+const help=[
+['Die Online-Zahlung ist auf dieser Plattform noch nicht eingerichtet (kein Plattform-Zahlungskonto mit Stripe-Schlüsseln).','Schritt 3 und 5: Zahlungskonto mit Stripe-Schlüsseln anlegen und in den Marktplatz-Einstellungen als Plattform-Zahlungskonto wählen.'],
+['Dieser Kurs gehört zu keinem Anbieter.','Schritt 12: Anbieter für diesen Kurs anlegen.'],
+['Im Kurs fehlen „Anbieterdaten“, „Online-Zahlung“ oder „Gutscheine“.','Schritt 9 und 13: Die Person braucht im Kurs die Rolle „Anbieter“.'],
+['Online-Zahlung über Stripe gibt es für Anbieter aus EU- und EWR-Ländern.','Land in den Anbieterdaten prüfen. Anbieter außerhalb von EU/EWR können Stripe hier nicht nutzen.'],
+['Bitte tragen Sie zuerst eine E-Mail-Adresse in Ihre Anbieterdaten ein.','E-Mail in den Anbieterdaten ergänzen; Stripe braucht sie für das Konto.'],
+['Grund „Anbieterbedingungen nicht akzeptiert“.','Der Anbieter öffnet im eigenen Kurs Mehr › Online-Zahlung und akzeptiert die aktuelle Version.'],
+['Der Text der Anbieterbedingungen fehlt.','Text in den Marktplatz-Einstellungen eintragen (Schritt 5).'],
+['Bezahlt, aber Moodle bucht nicht / Stand bei „Online-Zahlung“ ändert sich nicht','Schritt 4 (Webhooks registrieren) und Schritt 10 (Cron) prüfen.'],['Ihr Warenkorb enthält Angebote von …','Kein Fehler: pro Kauf nur ein Anbieter. Erst bezahlen oder Warenkorb leeren.'],['Ein Einzelunternehmen (e.U.) gilt bei Stripe als Einzelperson.','Beim Anbieter den Rechtsträger „Einzelperson oder Einzelunternehmen“ wählen (Schritt 12).'],
+['Derzeit nicht buchbar (statt „Buchen“ beim Angebot).','Schritt 14: Der Anbieter darf gerade nicht verkaufen. Als Anbieter oder Admin steht der Grund direkt dahinter.'],
+['Angebot lässt sich nicht in den Warenkorb legen, ohne Anbieter-Hinweis.','Anbieter darf nicht verkaufen (Schritt 14) oder das Angebot liegt in keinem Anbieterkurs.'],
+['Dieser Wert wird bereits von einem anderen Anbieter verwendet.','Kostenstelle oder Rechnungspräfix gibt es schon. Feld leer lassen, dann wird ein freier Wert vorgeschlagen.'],
+['Nachricht „Rückzahlung erforderlich“ (an Admins).','Eine Erstattung muss von Hand gemacht werden (Bar, Kassa) oder ist dreimal gescheitert. Unter Warenkorb › Offene Erstattungen Geld überweisen und „Extern erstattet“ klicken, oder „Erneut versuchen“.'],
+['Grund „überfällige Schulden“.','Schritt 24: Schuld begleichen lassen und „Als bezahlt eintragen“ klicken, oder erlassen.'],
+['Nachricht „Schuld von … konnte nicht zurückgeholt werden“ (an Admins).','Stripe hat die Rückholung dreimal abgelehnt; der Grund steht in der Nachricht. Moodle versucht es stündlich weiter. Sonst den Betrag überweisen lassen und „Als bezahlt eintragen“ klicken.'],
+['Nachricht „Zahlung angefochten“ / „Anfechtung bei …“.','Schritt 25: Der Anbieter entscheidet, ob er bis zur Frist bestreitet. Ohne Antrag gilt die Anfechtung als akzeptiert.'],
+['Nachricht „… möchte eine Anfechtung bestreiten“ (an Admins).','Schritt 25: Nachweise auf der Seite „Anfechtungen“ herunterladen und im Stripe-Dashboard bis zur Stripe-Frist einreichen.'],
+['Nachricht „Anfechtung bei …: Geld konnte nicht bewegt werden“ (an Admins).','Stripe hat Rückholung oder Rücküberweisung dreimal abgelehnt; der Grund steht in der Nachricht und auf der Seite „Anfechtungen“. Moodle versucht es stündlich weiter.'],
+['Diese Zahlung wird gerade bei der Bank angefochten. Stornieren und Erstatten ist erst möglich …','Kein Fehler: Ausgang der Anfechtung abwarten (Schritt 25).'],
+['Nachricht „Auszahlung an … fehlgeschlagen“ (an Admins).','Stündlich zahlt die Plattform fällige Anbieteranteile aus. Scheitert das dreimal oder bucht die Bank zurück, kommt diese Nachricht. Stripe-Konto und Bankverbindung des Anbieters prüfen; der Betrag bleibt fällig und wird erneut ausgezahlt.']
+];
+let n=0,check=[];
+document.getElementById('steps').innerHTML=parts.map(pt=>`<div class="part"><h2>${esc(pt.h)}</h2><p>${esc(pt.p)}</p></div>`+pt.steps.map(s=>{n++;check.push(`<li><a href="#s${n}">${esc(s.t)}</a> <span style="color:var(--soft)">(${esc(pt.h.split(':')[0])})</span></li>`);
+ const tab=s.x?`<table class="what"><tr><th>Einstellung</th><th>Wert</th><th>Warum</th></tr>${s.x.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split('<br>').map(esc).join('<br>')}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>`:'';
+ return `<article class="step" id="s${n}"><div><span class="num">${n}</span><h2>${esc(s.t)}</h2><div class="where"><b>Wo:</b> ${esc(s.w)}${s.l?`<br><b>Adresse:</b> <a href="${esc(U+s.l.replace('…',''))}">…${esc(s.l)}</a>`:''}</div>${s.p.map(t=>`<p>${esc(t)}</p>`).join('')}${tab}${s.n?`<div class="note">${esc(s.n)}</div>`:''}</div>${s.s()}</article>`}).join('')).join('');
+document.getElementById('check').innerHTML=check.join('');
+document.getElementById('help').innerHTML=`<div class="part"><h2>Hilfe bei Meldungen</h2><p>Meldung lesen, Zeile suchen, Lösung befolgen.</p></div><table class="help what"><tr><th>Meldung oder Problem</th><th>Was tun</th></tr>${help.map(h=>`<tr><td>${esc(h[0])}</td><td>${esc(h[1])}</td></tr>`).join('')}</table>`;
+document.getElementById('demo').innerHTML=`<div class="part"><h2>Anhang: Testseite und Stand</h2></div><div class="missing"><b>Demo-Daten auf ${esc(U)}</b><br>Anbieter „Anna Muster Yoga e.U.“ (Kurs <a href="${U}/course/view.php?id=63">Demo Yoga Anna</a>, aktiv, Kleinunternehmerin AT, Gutschein DEMO-SOMMER) und „Paul Pilates GmbH“ (Kurs <a href="${U}/course/view.php?id=64">Demo Pilates Paul</a>, Entwurf, DE), je eine Buchungsoption mit Preis; bei Anna zusätzlich „Demo Yoga am Abend“ (seit dem Test der Absage storniert) und „Demo Yoga Wochenende“ (100 EUR, für den Test von Auszahlung und Schulden). Die globalen Einstellungen aus Teil A sind gesetzt (3 % + 0.11, 2 % + 0.30, Mindestauszahlung 50, Kleinbetragsgebühr 2.50). Anna ist mit der Stripe-Sandbox verbunden.<br><br><b>Testkauf</b><br>Testkäufer <code>sandboxkunde</code> / Kennwort <code>Sandbox-2905!</code>, Testkarte <code>4242 4242 4242 4242</code>, Ablauf <code>12/34</code>, CVC <code>123</code>. Damit ist das Geld erst nach einigen Tagen auszahlbar; für Tests von Auszahlung und Schulden Karte <code>4000 0000 0000 0077</code> nehmen (sofort auszahlbar). Getestet: Online-Zahlung einrichten, Kauf, Abrechnung, Storno mit automatischer Erstattung über Stripe, Absage einer Option durch den Anbieter, Auszahlung mit Rückholung einer Schuld. Ohne öffentliche Adresse kommen die Stripe-Nachrichten über <code>stripe listen</code>. <code>?endpoint=…</code> muss in beiden Adressen stehen, sonst lehnt Moodle die Nachrichten mit 400 ab:<br><code style="word-break:break-all">./stripe listen --latest --api-key sk_test_… --skip-verify --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,refund.updated,charge.dispute.created,charge.dispute.closed,account.updated,payout.paid,payout.failed --forward-to "https://10.111.0.2/local/stripeconnect/webhook.php?endpoint=platform" --forward-connect-to "https://10.111.0.2/local/stripeconnect/webhook.php?endpoint=connect"</code><br>Zeigt <code>stripe listen</code> beim Start ein anderes Geheimnis (<code>whsec_…</code>) als beim letzten Mal, neu speichern: <code>php local/stripeconnect/cli/register_webhooks.php --paymentaccountid=4 --listensecret=whsec_…</code>. Eine verpasste Nachricht noch einmal senden: <code>./stripe events resend &lt;Ereignis-ID&gt; --api-key sk_test_…</code> (ID im Stripe-Dashboard unter Ereignisse). Fehlt <code>checkout.session.completed</code>, holt Moodle die Zahlungsdaten vor einer Erstattung selbst bei Stripe nach.<br><br><b>Noch nicht fertig</b><br>Noch nicht mit Stripe getestet: Schuld durch „Extern erstattet“, Kleinbetragsgebühr, fehlgeschlagene Auszahlung, Anfechtungen (Testkarte 4000 0000 0000 0259 löst eine Anfechtung aus). Der Text der Anbieterbedingungen fehlt noch (kommt von der Rechtsberatung). Annas Stripe-Konto wurde vor der Korrektur noch als Gesellschaft angelegt; neue e.U. werden als Einzelperson angelegt.</div>`;
+}
+</script>
+</body>
+</html>

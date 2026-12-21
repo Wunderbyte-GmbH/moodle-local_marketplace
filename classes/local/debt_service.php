@@ -42,6 +42,15 @@ final class debt_service {
     /** @var string Added by an admin. */
     public const SOURCE_MANUAL = 'manual';
 
+    /** @var string The share of a disputed sale could not be taken back from the provider's Stripe balance (#2651). */
+    public const SOURCE_REVERSAL_FAILED = 'reversal_failed';
+
+    /** @var string A dispute was lost: what the provider bears beyond the reclaimed share, incl. fees (#2651). */
+    public const SOURCE_DISPUTE_LOST = 'dispute_lost';
+
+    /** @var string A dispute was won: the dispute fee Stripe keeps anyway (#2651). */
+    public const SOURCE_DISPUTE_FEE = 'dispute_fee';
+
     /** @var string Taken back from the provider's Stripe balance. */
     public const METHOD_OFFSET = 'offset';
 

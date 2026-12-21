@@ -68,6 +68,12 @@ class provider implements
         $collection->add_database_table('local_marketplace_debt_payment', [
             'usermodified' => 'privacy:metadata:debtpayment:usermodified',
         ], 'privacy:metadata:debtpayment');
+        $collection->add_database_table('local_marketplace_dispute', [
+            'contestuserid' => 'privacy:metadata:dispute:contestuserid',
+            'contestnote' => 'privacy:metadata:dispute:contestnote',
+            'timecontested' => 'privacy:metadata:dispute:timecontested',
+        ], 'privacy:metadata:dispute');
+        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:disputeevidence');
         return $collection;
     }
 
@@ -130,6 +136,37 @@ class provider implements
             ];
             writer::with_context(\context::instance_by_id($context))
                 ->export_data([get_string('pluginname', 'local_marketplace')], $export);
+            self::export_disputes($userid, (int)$record->id, \context::instance_by_id($context));
+        }
+    }
+
+    /**
+     * Exports the requests to contest a dispute the user made, with the evidence (#2651).
+     *
+     * @param int $userid
+     * @param int $providerid
+     * @param \context $context Provider course.
+     */
+    private static function export_disputes(int $userid, int $providerid, \context $context): void {
+        global $DB;
+        $disputes = $DB->get_records(
+            'local_marketplace_dispute',
+            ['providerid' => $providerid, 'contestuserid' => $userid],
+            'id',
+            'id, disputeid, contestnote, timecontested'
+        );
+        foreach ($disputes as $dispute) {
+            $path = [
+                get_string('pluginname', 'local_marketplace'),
+                get_string('disputes', 'local_marketplace'),
+                $dispute->disputeid,
+            ];
+            writer::with_context($context)
+                ->export_data($path, (object)[
+                    'note' => $dispute->contestnote,
+                    'timecontested' => \core_privacy\local\request\transform::datetime((int)$dispute->timecontested),
+                ])
+                ->export_area_files($path, 'local_marketplace', 'disputeevidence', (int)$dispute->id);
         }
     }
 
@@ -154,10 +191,13 @@ class provider implements
      * @param approved_contextlist $contextlist
      */
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
+        global $DB;
         $userid = (int)$contextlist->get_user()->id;
         foreach (self::providers_of_user($userid, $contextlist->get_contextids()) as $provider) {
             self::anonymise($provider);
         }
+        // The evidence stays with the dispute (legal claim of the platform), only the link to the person goes.
+        $DB->set_field('local_marketplace_dispute', 'contestuserid', 0, ['contestuserid' => $userid]);
     }
 
     /**

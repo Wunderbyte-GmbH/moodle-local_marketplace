@@ -53,6 +53,9 @@ final class settlement_service {
     /** @var string Paid back to the customer in full before any payout (#2650). */
     public const STATUS_REFUNDED = 'refunded';
 
+    /** @var string The customer disputes the payment at the bank; never paid out while open (#2651). */
+    public const STATUS_DISPUTED = 'disputed';
+
     /** @var string Entry: price paid by the customer. */
     public const ENTRY_SALE = 'sale';
 
@@ -73,6 +76,12 @@ final class settlement_service {
 
     /** @var string Entry: taken back for a debt by reversing the transfer (negative) (#2650). */
     public const ENTRY_DEBT_OFFSET = 'debt_offset';
+
+    /** @var string Entry: provider share taken back when the customer disputed the payment (negative) (#2651). */
+    public const ENTRY_DISPUTE = 'dispute';
+
+    /** @var string Entry: share sent back to the provider after a won dispute (positive) (#2651). */
+    public const ENTRY_DISPUTE_WON = 'dispute_won';
 
     /** @var string Payment area of the shopping cart payable. */
     private const CART_AREA = 'main';
@@ -538,6 +547,55 @@ final class settlement_service {
      */
     public function add_debt_offset(int $settlementid, int $amount, string $reference): void {
         $this->add_entry($settlementid, self::ENTRY_DEBT_OFFSET, -$amount, 0, $reference);
+    }
+
+    /**
+     * Records a money movement of a dispute (#2651).
+     *
+     * @param int $settlementid
+     * @param string $type ENTRY_DISPUTE or ENTRY_DISPUTE_WON.
+     * @param int $amount Signed cents, seen from the provider.
+     * @param string $reference Transfer reversal or transfer id.
+     */
+    public function add_dispute_entry(int $settlementid, string $type, int $amount, string $reference): void {
+        if (!in_array($type, [self::ENTRY_DISPUTE, self::ENTRY_DISPUTE_WON], true)) {
+            throw new \coding_exception("Not a dispute entry: {$type}.");
+        }
+        $this->add_entry($settlementid, $type, $amount, 0, $reference);
+    }
+
+    /**
+     * Provider share of a sale that was not paid back to the customer: sale, commission and refunds, without payouts,
+     * fees and debt offsets (those paid for something else).
+     *
+     * @param int $settlementid
+     * @return int Cents.
+     */
+    public static function share(int $settlementid): int {
+        global $DB;
+        [$insql, $params] = $DB->get_in_or_equal(
+            [self::ENTRY_SALE, self::ENTRY_COMMISSION, self::ENTRY_REFUND, self::ENTRY_COMMISSION_REFUND],
+            SQL_PARAMS_NAMED
+        );
+        return (int)$DB->get_field_sql(
+            'SELECT COALESCE(SUM(amount), 0) FROM {' . self::ENTRY_TABLE . '} WHERE settlementid = :id AND type ' . $insql,
+            $params + ['id' => $settlementid]
+        );
+    }
+
+    /**
+     * Amount paid by the customer that was not refunded, in cents.
+     *
+     * @param stdClass $settlement
+     * @return int
+     */
+    public static function unrefunded(stdClass $settlement): int {
+        global $DB;
+        $refunded = -(int)$DB->get_field_sql(
+            'SELECT COALESCE(SUM(amount), 0) FROM {' . self::ENTRY_TABLE . '} WHERE settlementid = :id AND type = :type',
+            ['id' => $settlement->id, 'type' => self::ENTRY_REFUND]
+        );
+        return max(0, (int)$settlement->gross - (int)$settlement->discount - $refunded);
     }
 
     /**

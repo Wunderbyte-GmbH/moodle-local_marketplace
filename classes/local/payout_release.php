@@ -422,14 +422,21 @@ final class payout_release {
      * @param string $body
      * @param moodle_url $url Page to open.
      * @param string $urlname
+     * @param string $name Message provider: payoutfailed, or disputeadmin for disputes.
      */
-    public static function notify_admins(string $subject, string $body, moodle_url $url, string $urlname): void {
+    public static function notify_admins(
+        string $subject,
+        string $body,
+        moodle_url $url,
+        string $urlname,
+        string $name = 'payoutfailed'
+    ): void {
         $recipients = get_users_by_capability(\context_system::instance(), 'local/marketplace:manageall', 'u.id')
             + get_admins();
         foreach ($recipients as $user) {
             $message = new \core\message\message();
             $message->component = 'local_marketplace';
-            $message->name = 'payoutfailed';
+            $message->name = $name;
             $message->userfrom = \core_user::get_noreply_user();
             $message->userto = (int)$user->id;
             $message->subject = $subject;

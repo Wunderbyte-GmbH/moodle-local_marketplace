@@ -17,6 +17,7 @@
 namespace local_marketplace;
 
 use local_marketplace\local\debt_recovery;
+use local_marketplace\local\dispute_service;
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\payout_release;
 use local_marketplace\local\provider;
@@ -81,6 +82,37 @@ final class observer {
     public static function payout_failed(\local_stripeconnect\event\payout_failed $event): void {
         $reason = trim(($event->other['failurecode'] ?? '') . ' ' . ($event->other['failuremessage'] ?? ''));
         \core\di::get(payout_release::class)->failed((string)$event->other['payoutid'], $reason);
+    }
+
+    /**
+     * A customer disputed an online payment: its sales are held and the provider share is taken back (#2651).
+     *
+     * @param \local_stripeconnect\event\dispute_created $event
+     */
+    public static function dispute_created(\local_stripeconnect\event\dispute_created $event): void {
+        \core\di::get(dispute_service::class)->opened(
+            (int)$event->objectid,
+            (string)$event->other['disputeid'],
+            (string)$event->other['chargeid'],
+            (int)$event->other['amount'],
+            (string)$event->other['currency'],
+            (string)$event->other['reason'],
+            (string)$event->other['status'],
+            (int)$event->other['duedate']
+        );
+    }
+
+    /**
+     * A dispute was closed: the share goes back to the provider, or the provider bears the payment (#2651).
+     *
+     * @param \local_stripeconnect\event\dispute_closed $event
+     */
+    public static function dispute_closed(\local_stripeconnect\event\dispute_closed $event): void {
+        \core\di::get(dispute_service::class)->closed(
+            (string)$event->other['disputeid'],
+            (string)$event->other['status'],
+            (int)$event->other['fee']
+        );
     }
 
     /**

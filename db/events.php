@@ -50,6 +50,14 @@ $observers = [
         'callback' => '\local_marketplace\observer::item_refunded',
     ],
     [
+        'eventname' => '\local_stripeconnect\event\dispute_created',
+        'callback' => '\local_marketplace\observer::dispute_created',
+    ],
+    [
+        'eventname' => '\local_stripeconnect\event\dispute_closed',
+        'callback' => '\local_marketplace\observer::dispute_closed',
+    ],
+    [
         'eventname' => '\mod_booking\event\bookingoption_cancelled',
         'callback' => '\local_marketplace\observer::bookingoption_cancelled',
     ],

@@ -47,6 +47,9 @@ final class statement {
     /** @var string Direct sale: the customer paid the provider. */
     public const STATE_DIRECT = 'direct';
 
+    /** @var string Disputed by the customer at the bank, not paid out while open (#2651). */
+    public const STATE_DISPUTED = 'disputed';
+
     /**
      * Totals of a provider in cents.
      *
@@ -212,6 +215,9 @@ final class statement {
     private static function state(stdClass $row, int $now): string {
         if ($row->mode !== settlement_service::MODE_EXPRESS) {
             return self::STATE_DIRECT;
+        }
+        if ($row->status === settlement_service::STATUS_DISPUTED) {
+            return self::STATE_DISPUTED;
         }
         $refunded = -commission::cents((float)$row->refunded);
         $paidback = $row->status === settlement_service::STATUS_PENDING

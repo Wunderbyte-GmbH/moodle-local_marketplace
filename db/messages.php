@@ -39,6 +39,21 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
+    // A customer disputed a payment, or the dispute was closed: to the provider's contact person (#2651).
+    'dispute' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
+    // A dispute needs the platform: opened, contest requested, money could not be moved (#2651).
+    'disputeadmin' => [
+        'capability' => 'local/marketplace:manageall',
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     // A payout to a provider failed repeatedly or was returned by the bank (#2649).
     'payoutfailed' => [
         'capability' => 'local/marketplace:manageall',

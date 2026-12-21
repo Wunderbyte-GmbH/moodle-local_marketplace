@@ -60,6 +60,14 @@ function local_marketplace_extend_navigation_course(navigation_node $navigation,
         'local_marketplace_statement',
         new pix_icon('i/report', '')
     );
+    $navigation->add(
+        get_string('disputes', 'local_marketplace'),
+        new moodle_url('/local/marketplace/disputes.php', ['courseid' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'local_marketplace_disputes',
+        new pix_icon('i/warning', '')
+    );
     if (has_capability('local/shopping_cart:editcoupons', $context)) {
         $navigation->add(
             get_string('coupons', 'local_marketplace'),
@@ -70,4 +78,47 @@ function local_marketplace_extend_navigation_course(navigation_node $navigation,
             new pix_icon('i/settings', '')
         );
     }
+}
+
+/**
+ * Serves the evidence of disputes (#2651) to the provider and to the platform admins.
+ *
+ * @param stdClass $course
+ * @param stdClass|null $cm
+ * @param context $context
+ * @param string $filearea
+ * @param array $args
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool False if the file is not found or not allowed.
+ */
+function local_marketplace_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    if ($context->contextlevel !== CONTEXT_COURSE || $filearea !== \local_marketplace\local\dispute_service::FILEAREA) {
+        return false;
+    }
+    require_login($course, false);
+    if (!has_capability('local/marketplace:manageall', context_system::instance())) {
+        require_capability('local/marketplace:manageprovider', $context);
+    }
+    $provider = \local_marketplace\local\provider::get_by_course((int)$course->id);
+    $itemid = (int)array_shift($args);
+    global $DB;
+    if (
+        !$provider
+        || !$DB->record_exists('local_marketplace_dispute', ['id' => $itemid, 'providerid' => $provider->get('id')])
+    ) {
+        return false;
+    }
+    $file = get_file_storage()->get_file(
+        $context->id,
+        'local_marketplace',
+        $filearea,
+        $itemid,
+        '/',
+        (string)array_pop($args)
+    );
+    if (!$file || $file->is_directory()) {
+        return false;
+    }
+    send_stored_file($file, 0, 0, true, $options);
 }

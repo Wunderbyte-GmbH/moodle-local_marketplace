@@ -152,7 +152,7 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-        <FIELD NAME="source" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="external_refund, manual"/>
+        <FIELD NAME="source" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="external_refund, manual, reversal_failed, dispute_lost, dispute_fee"/>
         <FIELD NAME="settlementid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Sale the debt comes from, if any"/>
         <FIELD NAME="reference" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="What caused the debt, e.g. the refund row; one debt per source and reference"/>
         <FIELD NAME="amount" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Cents, never changed"/>
@@ -192,6 +192,45 @@
         <KEY NAME="debtid" TYPE="foreign" FIELDS="debtid" REFTABLE="local_marketplace_debt" REFFIELDS="id"/>
         <KEY NAME="settlementid" TYPE="foreign" FIELDS="settlementid" REFTABLE="local_marketplace_settlement" REFFIELDS="id"/>
       </KEYS>
+    </TABLE>
+    <TABLE NAME="local_marketplace_dispute" COMMENT="Disputes of online payments at the customer's bank (#2651)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="stripepaymentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Row of local_stripeconnect_payment"/>
+        <FIELD NAME="disputeid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Stripe dispute (du_...)"/>
+        <FIELD NAME="chargeid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe charge (ch_...)"/>
+        <FIELD NAME="amount" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Disputed amount in cents"/>
+        <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" DEFAULT="EUR" SEQUENCE="false"/>
+        <FIELD NAME="reason" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Stripe reason, e.g. fraudulent"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="30" NOTNULL="true" DEFAULT="open" SEQUENCE="false" COMMENT="open, contest_requested, won, lost"/>
+        <FIELD NAME="inquiry" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 for an inquiry (Stripe status warning_*): no money was taken"/>
+        <FIELD NAME="duedate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Evidence deadline at Stripe"/>
+        <FIELD NAME="reclaim" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Provider share to take back in cents"/>
+        <FIELD NAME="reclaimed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Taken back by transfer reversal in cents"/>
+        <FIELD NAME="reclaimref" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Transfer reversal (trr_...)"/>
+        <FIELD NAME="debtid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Debt for the part the reversal could not take"/>
+        <FIELD NAME="returned" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Sent back to the provider after a won dispute in cents"/>
+        <FIELD NAME="returnref" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Transfer (tr_...)"/>
+        <FIELD NAME="fee" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Dispute fees charged to the provider in cents"/>
+        <FIELD NAME="attempts" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Failed attempts of the current money movement"/>
+        <FIELD NAME="lasterror" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="contestuserid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Person who asked to contest"/>
+        <FIELD NAME="contestnote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Explanation of the provider; evidence files in file area disputeevidence"/>
+        <FIELD NAME="timecontested" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timeclosed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+        <KEY NAME="debtid" TYPE="foreign" FIELDS="debtid" REFTABLE="local_marketplace_debt" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="disputeid" UNIQUE="true" FIELDS="disputeid"/>
+        <INDEX NAME="stripepaymentid" UNIQUE="false" FIELDS="stripepaymentid"/>
+      </INDEXES>
     </TABLE>
   </TABLES>
 </XMLDB>

@@ -101,5 +101,16 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121401, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026121500) {
+        // Disputes of online payments (#2651).
+        if (!$dbman->table_exists('local_marketplace_dispute')) {
+            $dbman->install_one_table_from_xmldb_file(
+                $CFG->dirroot . '/local/marketplace/db/install.xml',
+                'local_marketplace_dispute'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026121500, 'local', 'marketplace');
+    }
+
     return true;
 }
