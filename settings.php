@@ -131,7 +131,7 @@ if ($hassiteconfig) {
         'local_marketplace/payoutsmallfee',
         get_string('payoutsmallfee', 'local_marketplace'),
         get_string('payoutsmallfee_desc', 'local_marketplace'),
-        '2.50',
+        '2.5',
         PARAM_FLOAT
     ));
     $settings->add(new admin_setting_configcheckbox(
@@ -144,7 +144,7 @@ if ($hassiteconfig) {
         'local_marketplace/disputecontestfee',
         get_string('disputecontestfee', 'local_marketplace'),
         get_string('disputecontestfee_desc', 'local_marketplace'),
-        '20.00',
+        '20',
         PARAM_FLOAT
     ));
     $ADMIN->add('local_marketplace', $settings);
