@@ -214,3 +214,23 @@ Zeigt `stripe listen` beim Start ein anderes Geheimnis (`whsec_…`) als beim le
 `php local/stripeconnect/cli/register_webhooks.php --paymentaccountid=4 --listensecret=whsec_…`. Eine verpasste Nachricht
 noch einmal senden: `./stripe events resend <Ereignis-ID> --api-key sk_test_…` (ID im Stripe-Dashboard unter Ereignisse).
 Fehlt `checkout.session.completed`, holt Moodle die Zahlungsdaten vor einer Erstattung selbst bei Stripe nach.
+
+## Anhang: Entwicklungsumgebung
+
+Auf einem frischen Moodle lässt sich `local_marketplace` nicht ohne seine Abhängigkeiten installieren. Benötigt werden:
+
+| Plugin | Verzeichnis | Repository und Zweig | Mindestversion |
+|---|---|---|---|
+| `local_wunderbyte_table` | `local/wunderbyte_table` | `Wunderbyte-GmbH/moodle-local_wunderbyte_table`, `MOODLE_405_DEV` | 2026120900 |
+| `local_shopping_cart` | `local/shopping_cart` | `Wunderbyte-GmbH/moodle-local_shopping_cart`, `MOODLE_405_DEV` | 2026122202 |
+| `mod_booking` | `mod/booking` | `Wunderbyte-GmbH/moodle-mod_booking`, `MOODLE_405_DEV` | 2026122200 |
+| `paygw_stripe` (Wunderbyte-Fork) | `payment/gateway/stripe` | `Wunderbyte-GmbH/moodle-paygw_stripe`, `Add-checkout_session_params-hook` (bis der Pull Request 1 dort in `master` ist) | 2026122200 |
+| `local_stripeconnect` | `local/stripeconnect` | `Wunderbyte-GmbH/stripeconnect`, `main` | 2026122200 |
+| `theme_boost_union` | `theme/boost_union` | moodle.org | passend zur Moodle-Version |
+
+Der Zweig `main` von Warenkorb und Booking ist älter als die geforderten Versionen; deshalb `MOODLE_405_DEV`.
+Reihenfolge: Plugins in die Verzeichnisse legen (ab Moodle 5.1 unter `public/`), dann
+`php admin/cli/upgrade.php`, danach `php admin/tool/phpunit/cli/init.php` (ab 5.1 `public/admin/…`).
+Tests des Plugins: `vendor/bin/phpunit --testsuite local_marketplace_testsuite`.
+Dieselben Zweige stehen in `.github/workflows/moodle-plugin-ci.yml`.
+

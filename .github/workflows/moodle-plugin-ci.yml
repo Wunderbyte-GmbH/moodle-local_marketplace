@@ -10,12 +10,16 @@ jobs:
   ci:
     uses: Wunderbyte-GmbH/catalyst-moodle-workflows/.github/workflows/ci.yml@main
     with:
-      # The marketplace answers the hooks of local_shopping_cart and local_stripeconnect.
+      # The marketplace answers the hooks of local_shopping_cart and local_stripeconnect and depends on
+      # mod_booking. Cart and booking are taken from MOODLE_405_DEV: the versions required in version.php
+      # (cart 2026122202, booking 2026122200) are merged there, 'main' is older. paygw_stripe 2026122200 (hooks
+      # checkout_session_params and purchase_description) is on its pull request branch until that is merged.
       extra_plugin_runners: |
-        moodle-plugin-ci add-plugin --branch master Wunderbyte-GmbH/moodle-paygw_stripe
+        moodle-plugin-ci add-plugin --branch Add-checkout_session_params-hook Wunderbyte-GmbH/moodle-paygw_stripe
         moodle-plugin-ci add-plugin --branch main Wunderbyte-GmbH/stripeconnect
-        moodle-plugin-ci add-plugin --branch master Wunderbyte-GmbH/moodle-local_wunderbyte_table
-        moodle-plugin-ci add-plugin --branch master Wunderbyte-GmbH/moodle-local_shopping_cart
+        moodle-plugin-ci add-plugin --branch MOODLE_405_DEV Wunderbyte-GmbH/moodle-local_wunderbyte_table
+        moodle-plugin-ci add-plugin --branch MOODLE_405_DEV Wunderbyte-GmbH/moodle-local_shopping_cart
+        moodle-plugin-ci add-plugin --branch MOODLE_405_DEV Wunderbyte-GmbH/moodle-mod_booking
 
       disable_release: true
       codechecker_max_warnings: 0
