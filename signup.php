@@ -159,8 +159,15 @@ if ($step === flow::STEP_PLAN) {
 } else if ($step === flow::STEP_BUSINESS && $draft) {
     $form = new signup_business_form($flow->url($step)->out(false));
     if ($data = $form->get_data()) {
-        business_data::save_to_draft($draft, signup_business_form::is_skip($data) ? null : $data);
-        redirect($flow->url($flow->next($step) ?? $step));
+        $skip = signup_business_form::is_skip($data);
+        business_data::save_to_draft($draft, $skip ? null : $data);
+        $next = $flow->url($flow->next($step) ?? $step);
+        $vatid = (string)($draft->get_business_data()['vatid'] ?? '');
+        if (!$skip && business_data::vatid_unchecked((string)$data->country, $vatid)) {
+            // The register did not answer: the number is kept as not validated and the signup goes on.
+            redirect($next, get_string('vatid_unchecked', 'local_marketplace'), null, \core\output\notification::NOTIFY_INFO);
+        }
+        redirect($next);
     }
     $form->set_data(
         ['choice' => $draft->get('businessskipped') ? signup_business_form::CHOICE_SKIP : signup_business_form::CHOICE_ENTER]
