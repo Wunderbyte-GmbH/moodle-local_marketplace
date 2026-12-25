@@ -132,17 +132,24 @@ final class plan_step_test extends \advanced_testcase {
     }
 
     /**
-     * The choice leads to the account step with plan and billing cycle; the chosen plan is marked.
+     * The choice is a submitted form with the plan as value of its button; the chosen plan is marked.
      */
-    public function test_choice_leads_to_the_account_step(): void {
+    public function test_choice_is_submitted(): void {
+        global $PAGE;
         $cards = $this->cards(draft::CYCLE_YEARLY, plan::get_by_shortname('pro'));
-        $url = new \moodle_url($cards['premium']['chooseurl']);
-        $this->assertStringEndsWith('/local/marketplace/signup.php', $url->get_path(false));
-        $this->assertSame('account', $url->get_param('step'));
-        $this->assertSame('premium', $url->get_param('plan'));
-        $this->assertSame('yearly', $url->get_param('cycle'));
         $this->assertTrue($cards['pro']['ischosen']);
         $this->assertFalse($cards['premium']['ischosen']);
+        $this->assertArrayNotHasKey('chooseurl', $cards['premium']);
+
+        $PAGE->set_url('/local/marketplace/signup.php');
+        $html = $PAGE->get_renderer('core')->render(new signup_plan(new flow(null, null, false), draft::CYCLE_YEARLY));
+        $this->assertMatchesRegularExpression('~<form method="post" action="[^"]*/local/marketplace/signup\.php"~', $html);
+        $this->assertStringContainsString('name="sesskey" value="' . sesskey() . '"', $html);
+        $this->assertStringContainsString('name="choose" value="1"', $html);
+        $this->assertStringContainsString('name="cycle" value="yearly"', $html);
+        $this->assertStringContainsString('<button type="submit" name="plan" value="premium"', $html);
+        // No link creates an account: the plan is not chosen by opening an address.
+        $this->assertStringNotContainsString('plan=premium', $html);
     }
 
     /**
@@ -157,6 +164,8 @@ final class plan_step_test extends \advanced_testcase {
         $this->assertSame(3, substr_count($html, 'data-action="local_marketplace-choose-plan"'));
         $this->assertStringContainsString(get_string('signup_plan_vatnote', 'local_marketplace'), $html);
         $this->assertStringNotContainsStringIgnoringCase('business', $html);
+        // A visitor without an account can log in to an existing one.
+        $this->assertStringContainsString('data-action="local_marketplace-signup-login"', $html);
 
         $user = $this->getDataGenerator()->create_user();
         $this->setUser($user);
@@ -165,6 +174,7 @@ final class plan_step_test extends \advanced_testcase {
         $this->assertSame(3, substr_count($html, 'data-action="local_marketplace-choose-plan"'));
         $this->assertStringContainsString(get_string('signup_plan_chosen', 'local_marketplace'), $html);
         $this->assertStringContainsString('19 €', $html);
+        $this->assertStringNotContainsString('data-action="local_marketplace-signup-login"', $html);
     }
 
     /**

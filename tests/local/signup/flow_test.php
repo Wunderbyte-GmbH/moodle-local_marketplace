@@ -69,10 +69,10 @@ final class flow_test extends \advanced_testcase {
      */
     public function test_step_order_branches_for_free_and_paid_plans(): void {
         [$free] = $this->flow_with_draft('free');
-        $this->assertSame(['plan', 'account', 'business', 'terms', 'ready'], $free->steps());
+        $this->assertSame(['plan', 'business', 'account', 'terms', 'ready'], $free->steps());
 
         [$pro] = $this->flow_with_draft('pro');
-        $this->assertSame(['plan', 'account', 'business', 'terms', 'subscription', 'ready'], $pro->steps());
+        $this->assertSame(['plan', 'business', 'account', 'terms', 'subscription', 'ready'], $pro->steps());
         $this->assertSame('subscription', $pro->next('terms'));
         $this->assertSame('terms', $pro->previous('subscription'));
         $this->assertNull($pro->next('ready'));
@@ -91,19 +91,33 @@ final class flow_test extends \advanced_testcase {
         $this->assertFalse($empty->can_open('account'));
         $this->assertSame('plan', $empty->resolve('terms'));
 
-        // Plan chosen before login: the account step opens, nothing behind it.
-        $chosen = new flow(null, plan::get_by_shortname('pro'), false, draft::CYCLE_YEARLY);
-        $this->assertSame('account', $chosen->current());
-        $this->assertTrue($chosen->can_open('plan'));
-        $this->assertFalse($chosen->can_open('business'));
-        $this->assertSame('account', $chosen->resolve('business'));
+        // A plan named in the address is only shown: without a draft nothing is chosen.
+        $named = new flow(null, plan::get_by_shortname('pro'), false, draft::CYCLE_YEARLY);
+        $this->assertSame('plan', $named->current());
+        $this->assertTrue($named->can_open('plan'));
+        $this->assertFalse($named->can_open('business'));
+        $this->assertSame('plan', $named->resolve('business'));
 
-        // With an account and a draft: business is next; terms opens only after an answer on the business step.
+        // A temporary account with a draft: business first, then the account has to be verified before the terms.
+        $tempdraft = draft::start(
+            (int)$this->getDataGenerator()->create_user()->id,
+            plan::get_by_shortname('pro'),
+            draft::CYCLE_MONTHLY
+        );
+        $temp = new flow($tempdraft, $tempdraft->get_plan(), false, draft::CYCLE_MONTHLY);
+        $this->assertSame('business', $temp->current());
+        $this->assertFalse($temp->can_open('account'));
+        $tempdraft->skip_business_data()->save();
+        $this->assertSame('account', $temp->current());
+        $this->assertSame('account', $temp->resolve('terms'));
+        $this->assertFalse($temp->can_open('terms'));
+
+        // With a verified account and a draft: business is next; terms opens only after an answer on the business step.
         [$flow, $draft] = $this->flow_with_draft('pro');
         $this->assertSame('business', $flow->current());
         $this->assertFalse($flow->can_open('terms'));
         $this->assertSame('plan', $flow->resolve('plan'));
-        // With an account the account step is skipped.
+        // With a verified account the account step is skipped.
         $this->assertSame('business', $flow->resolve('account'));
 
         $draft->skip_business_data()->save();
@@ -165,7 +179,7 @@ final class flow_test extends \advanced_testcase {
     }
 
     /**
-     * Before login the plan and the billing cycle travel in the address; after login they are in the draft.
+     * A plan named in the address is only shown to a visitor without an account; an account takes it into its draft.
      */
     public function test_plan_travels_in_the_address_until_login(): void {
         $this->setUser(null);
@@ -205,9 +219,16 @@ final class flow_test extends \advanced_testcase {
      * A temporary guest-checkout account is not an account for the signup.
      */
     public function test_guest_checkout_account_is_no_account(): void {
+        global $DB;
         $temp = $this->getDataGenerator()->create_user(['username' => 'guest_checkout_abc']);
+        if (account::can_create_temporary()) {
+            // The cart keeps a list of its temporary accounts.
+            $DB->insert_record('local_shopping_cart_guestusers', ['userid' => $temp->id, 'timecreated' => time()]);
+        }
         $this->assertFalse(flow::has_account($temp));
+        $this->assertTrue(flow::has_user($temp));
         $this->assertTrue(flow::has_account($this->user));
+        $this->assertFalse(flow::has_user(guest_user()));
     }
 
     /**
@@ -263,14 +284,14 @@ final class flow_test extends \advanced_testcase {
 
         $status = $flow->status('terms');
         $this->assertSame(
-            ['plan' => 'done', 'account' => 'done', 'business' => 'done', 'terms' => 'current',
+            ['plan' => 'done', 'business' => 'done', 'account' => 'done', 'terms' => 'current',
                 'subscription' => 'todo', 'ready' => 'todo'],
             array_column($status, 'state', 'key')
         );
         $this->assertSame([1, 2, 3, 4, 5, 6], array_column($status, 'number'));
         $this->assertSame(['terms'], array_keys(array_filter(array_column($status, 'shown', 'key'))));
         $this->assertSame(
-            ['plan', 'account', 'business', 'terms'],
+            ['plan', 'business', 'account', 'terms'],
             array_keys(array_filter(array_column($status, 'canopen', 'key')))
         );
     }

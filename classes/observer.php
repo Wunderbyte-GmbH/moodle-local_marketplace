@@ -32,6 +32,17 @@ use local_marketplace\local\settlement_service;
  */
 final class observer {
     /**
+     * Removes the signup draft of a deleted account, e.g. of a temporary account that was never verified (#2990).
+     *
+     * @param \core\event\user_deleted $event
+     * @return void
+     */
+    public static function user_deleted(\core\event\user_deleted $event): void {
+        global $DB;
+        $DB->delete_records(\local_marketplace\local\signup\draft::TABLE, ['userid' => (int)$event->objectid]);
+    }
+
+    /**
      * Keeps the Stripe facts of a provider up to date from the Connect webhook (#2646).
      *
      * @param \local_stripeconnect\event\connected_account_updated $event
