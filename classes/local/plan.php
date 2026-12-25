@@ -58,6 +58,8 @@ class plan extends persistent {
         return [
             'shortname' => ['type' => PARAM_ALPHANUMEXT],
             'name' => ['type' => PARAM_TEXT],
+            'tagline' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
+            'features' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
             'monthlyfee' => ['type' => PARAM_INT, 'default' => 0],
             'yearlyfee' => ['type' => PARAM_INT, 'default' => 0],
             'planfeepct' => ['type' => PARAM_FLOAT, 'default' => 0.0],
@@ -194,6 +196,77 @@ class plan extends persistent {
      */
     public function is_free(): bool {
         return (int)$this->raw_get('monthlyfee') === 0 && (int)$this->raw_get('yearlyfee') === 0;
+    }
+
+    /**
+     * Line under the name of the plan: the one of the plan, or the language string "plan_tagline_<shortname>".
+     *
+     * @return string Empty if there is neither.
+     */
+    public function tagline_text(): string {
+        $own = trim((string)$this->raw_get('tagline'));
+        return $own !== '' ? format_string($own) : self::default_text('plan_tagline_' . $this->raw_get('shortname'));
+    }
+
+    /**
+     * Features of the plan: the list of the plan (one per line), or the language string
+     * "plan_features_<shortname>".
+     *
+     * @return string[]
+     */
+    public function feature_list(): array {
+        $own = trim((string)$this->raw_get('features'));
+        $text = $own !== '' ? $own : self::default_text('plan_features_' . $this->raw_get('shortname'));
+        $lines = array_filter(array_map('trim', preg_split('/\R/', $text)), 'strlen');
+        return array_values($own !== '' ? array_map('format_string', $lines) : $lines);
+    }
+
+    /**
+     * A language string of this plugin if it exists.
+     *
+     * @param string $identifier
+     * @return string Empty if there is no such string.
+     */
+    private static function default_text(string $identifier): string {
+        if (!get_string_manager()->string_exists($identifier, 'local_marketplace')) {
+            return '';
+        }
+        return get_string($identifier, 'local_marketplace');
+    }
+
+    /**
+     * Price for display, e.g. "29 EUR" or "9,50 EUR": decimals only when there are cents.
+     *
+     * @param int $cents
+     * @return string
+     */
+    public static function format_price(int $cents): string {
+        return format_float($cents / 100, $cents % 100 === 0 ? 0 : 2) . ' €';
+    }
+
+    /**
+     * Price per month for a billing cycle in cents.
+     *
+     * @param string $cycle 'yearly' or 'monthly'.
+     * @return int
+     */
+    public function get_price(string $cycle): int {
+        return (int)$this->raw_get($cycle === 'yearly' ? 'yearlyfee' : 'monthlyfee');
+    }
+
+    /**
+     * Online payment fee as one text, e.g. "5 % + 0,41 EUR per online payment". Plan fee and payment processing are
+     * never shown apart (#2661).
+     *
+     * @return string
+     */
+    public function get_online_fee_text(): string {
+        $fee = $this->get_online_fee();
+        $a = (object)[
+            'pct' => format_float($fee['pct'], 2, true, true),
+            'fixed' => format_float($fee['fixed'] / 100, 2),
+        ];
+        return get_string($fee['fixed'] > 0 ? 'plan_onlinefee_text' : 'plan_onlinefee_text_pct', 'local_marketplace', $a);
     }
 
     /**

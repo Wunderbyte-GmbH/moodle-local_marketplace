@@ -53,6 +53,13 @@ class plan_form extends \moodleform {
         $mform->setType('name', PARAM_TEXT);
         $mform->addRule('name', null, 'required', null, 'client');
 
+        $mform->addElement('text', 'tagline', get_string('plan_tagline', 'local_marketplace'), ['size' => 60]);
+        $mform->setType('tagline', PARAM_TEXT);
+        $mform->addHelpButton('tagline', 'plan_tagline', 'local_marketplace');
+        $mform->addElement('textarea', 'features', get_string('plan_features', 'local_marketplace'), ['rows' => 8, 'cols' => 60]);
+        $mform->setType('features', PARAM_TEXT);
+        $mform->addHelpButton('features', 'plan_features', 'local_marketplace');
+
         $mform->addElement('float', 'monthlyfee', get_string('plan_monthlyfee', 'local_marketplace'));
         $mform->addElement('float', 'yearlyfee', get_string('plan_yearlyfee', 'local_marketplace'));
         $mform->addHelpButton('yearlyfee', 'plan_yearlyfee', 'local_marketplace');
@@ -109,6 +116,10 @@ class plan_form extends \moodleform {
         $record = new stdClass();
         $record->shortname = trim((string)($data->shortname ?? ''));
         $record->name = trim((string)($data->name ?? ''));
+        foreach (['tagline', 'features'] as $field) {
+            $value = trim((string)($data->$field ?? ''));
+            $record->$field = $value === '' ? null : $value;
+        }
         foreach (self::MONEY_FIELDS as $field) {
             $record->$field = commission::cents((float)($data->$field ?? 0));
         }

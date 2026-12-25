@@ -1,0 +1,81 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/signup_plan
+
+    Plan step of the provider signup: monthly / yearly switch and one card per plan.
+
+    Context variables required for this template:
+    * intro - Text above the cards.
+    * cycles - The billing cycles: label, active, url.
+    * plans - The plans: shortname, name, tagline, price, period, fee, isfree, features (text), ischosen,
+      chooselabel, chooseurl.
+
+    Example context (json):
+    {
+        "intro": "Start for free and change your plan whenever you like.",
+        "cycles": [
+            {"label": "Monthly", "active": true, "url": "#"},
+            {"label": "Yearly", "active": false, "url": "#"}
+        ],
+        "plans": [
+            {"shortname": "pro", "name": "Pro", "tagline": "For providers with regular bookings", "price": "29 €",
+             "period": "per month", "fee": "4 % + 0.30 € per online payment", "isfree": false,
+             "features": [{"text": "Everything in Free"}, {"text": "5 staff accounts"}], "ischosen": true,
+             "chooselabel": "Choose Pro", "chooseurl": "#"}
+        ]
+    }
+}}
+<div class="local_marketplace-signup-plans" data-region="local_marketplace-signup-plans">
+    <p class="lead">{{intro}}</p>
+    <div class="d-flex align-items-center gap-2 mb-4" role="group" aria-label="{{#str}}signup_plan_cycle, local_marketplace{{/str}}">
+        <span class="text-muted">{{#str}}signup_plan_cycle, local_marketplace{{/str}}:</span>
+        <div class="btn-group">
+            {{#cycles}}
+            <a href="{{url}}" class="btn btn-sm {{#active}}btn-primary active{{/active}}{{^active}}btn-outline-primary{{/active}}"
+               {{#active}}aria-current="true"{{/active}}>{{label}}</a>
+            {{/cycles}}
+        </div>
+    </div>
+    <div class="row g-3">
+        {{#plans}}
+        <div class="col-12 col-md-4">
+            <div class="card h-100 local_marketplace-signup-plancard {{#ischosen}}border-primary{{/ischosen}}" data-plan="{{shortname}}">
+                <div class="card-body d-flex flex-column">
+                    <h3 class="h4 card-title mb-1">{{name}}</h3>
+                    {{#tagline}}<p class="text-muted small">{{tagline}}</p>{{/tagline}}
+                    <p class="mb-1">
+                        <span class="h2" data-field="price">{{price}}</span>
+                        <span class="text-muted">{{period}}</span>
+                    </p>
+                    <p class="small" data-field="fee">
+                        {{#isfree}}{{#str}}signup_plan_free, local_marketplace{{/str}} {{/isfree}}{{fee}}
+                    </p>
+                    <ul class="small ps-3 mb-4">
+                        {{#features}}<li>{{text}}</li>{{/features}}
+                    </ul>
+                    <div class="mt-auto">
+                        {{#ischosen}}<p class="small text-primary mb-2">{{#str}}signup_plan_chosen, local_marketplace{{/str}}</p>{{/ischosen}}
+                        <a href="{{chooseurl}}" class="btn btn-primary w-100" data-action="local_marketplace-choose-plan">{{chooselabel}}</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{/plans}}
+    </div>
+    <p class="small text-muted mt-4">{{#str}}signup_plan_vatnote, local_marketplace{{/str}}</p>
+</div>

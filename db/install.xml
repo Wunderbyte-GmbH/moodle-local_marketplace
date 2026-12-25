@@ -57,6 +57,8 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="shortname" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="Stable key, e.g. free, pro, premium"/>
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Display name, may hold multilang tags"/>
+        <FIELD NAME="tagline" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="One line under the name; the language string of the plan if empty"/>
+        <FIELD NAME="features" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Feature list, one per line; the language string of the plan if empty"/>
         <FIELD NAME="monthlyfee" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Net price per month in cents, billed monthly"/>
         <FIELD NAME="yearlyfee" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Net price per month in cents, billed yearly"/>
         <FIELD NAME="planfeepct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Plan fee on Express payments in percent"/>
