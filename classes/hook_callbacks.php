@@ -120,7 +120,7 @@ final class hook_callbacks {
     public static function seller_display_name(seller_display_name $hook): void {
         $provider = provider::get_by_paymentaccount($hook->paymentaccountid);
         if ($provider) {
-            $hook->set_name((string)$provider->get('legalname'));
+            $hook->set_name($provider->get_display_name());
         }
     }
 
@@ -240,6 +240,10 @@ final class hook_callbacks {
         if (!$reasons) {
             return;
         }
+        // Reasons that concern only offers with a price leave an option that costs this user nothing bookable (#2986).
+        if (!sell_check::blocks_free_offers($reasons) && !self::has_price($hook->optionid, $hook->userid)) {
+            return;
+        }
 
         $coursecontext = \context_course::instance($courseid);
         $userid = $hook->userid ?: null;
@@ -252,6 +256,19 @@ final class hook_callbacks {
         } else {
             $hook->set_not_purchasable();
         }
+    }
+
+    /**
+     * Whether a booking option costs the user something.
+     *
+     * @param int $optionid
+     * @param int $userid User who wants to book, 0 for the current user.
+     * @return bool
+     */
+    private static function has_price(int $optionid, int $userid): bool {
+        $user = $userid ? \core_user::get_user($userid) : null;
+        $price = \mod_booking\price::get_price('option', $optionid, $user ?: null);
+        return (float)($price['price'] ?? 0) > 0;
     }
 
     /**

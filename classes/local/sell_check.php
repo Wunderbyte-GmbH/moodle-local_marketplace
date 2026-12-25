@@ -48,6 +48,25 @@ final class sell_check {
     /** @var string Overdue debt above the threshold. */
     public const REASON_DEBT = 'debt';
 
+    /** @var string Business data (legal name) not entered yet. */
+    public const REASON_BUSINESSDATA = 'businessdata';
+
+    /** @var string[] Reasons that concern only offers with a price: who may be paid, and how. */
+    public const PRICE_REASONS = [self::REASON_BUSINESSDATA, self::REASON_STRIPE, self::REASON_GATEWAY];
+
+    /**
+     * Whether reasons from {@see self::reasons()} also block offers without a price.
+     *
+     * Missing business data or a missing way to be paid block every offer with a price (online, on site, bank
+     * transfer) and leave zero-price offers bookable (#2986). Every other reason blocks all offers.
+     *
+     * @param string[] $reasons
+     * @return bool
+     */
+    public static function blocks_free_offers(array $reasons): bool {
+        return array_diff($reasons, self::PRICE_REASONS) !== [];
+    }
+
     /**
      * Whether the provider can sell.
      *
@@ -82,6 +101,10 @@ final class sell_check {
         $cannotexpire = $plan !== null && ($plan->is_free() || plan_service::is_on_trial($provider));
         if ($validuntil > 0 && $validuntil < time() && !$cannotexpire) {
             $reasons[] = self::REASON_PLAN;
+        }
+
+        if (!$provider->has_business_data()) {
+            $reasons[] = self::REASON_BUSINESSDATA;
         }
 
         $account = account::get_record(['id' => $provider->get('paymentaccountid')]);

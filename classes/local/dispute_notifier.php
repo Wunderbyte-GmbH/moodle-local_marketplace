@@ -153,7 +153,7 @@ class dispute_notifier {
         $contestfee = commission::cents((float)get_config('local_marketplace', 'disputecontestfee'));
         $deadline = dispute_service::provider_deadline($row);
         return (object)[
-            'provider' => format_string((new provider((int)$row->providerid))->get('legalname')),
+            'provider' => format_string((new provider((int)$row->providerid))->get_label()),
             'item' => dispute_service::item_names(dispute_service::settlements_of_payment((int)$row->stripepaymentid)),
             'amount' => statement::money((int)$row->amount, (string)$row->currency),
             'reason' => $strings->string_exists($reasonkey, 'local_marketplace')

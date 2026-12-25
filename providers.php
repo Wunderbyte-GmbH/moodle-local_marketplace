@@ -68,7 +68,7 @@ foreach ($providers as $provider) {
     $table->data[] = [
         html_writer::link(
             new moodle_url('/local/marketplace/provider.php', ['id' => $provider->get('id')]),
-            format_string($provider->get('legalname'))
+            format_string($provider->get_label())
         ),
         html_writer::link(new moodle_url('/course/view.php', ['id' => $course->id]), format_string($course->fullname)),
         s($provider->get('costcenter')),

@@ -120,6 +120,63 @@ final class option_purchasable_test extends \advanced_testcase {
     }
 
     /**
+     * A provider without business data can offer an option without a price.
+     */
+    public function test_without_business_data_zero_price_option_is_bookable(): void {
+        $this->remove_business_data();
+        $optionid = $this->create_option((int)$this->course->id);
+
+        $this->assertSame([sell_check::REASON_BUSINESSDATA], sell_check::reasons($this->provider));
+        $this->assertNotEquals(MOD_BOOKING_BO_COND_OPTIONPURCHASABLE, $this->check($optionid, $this->customer)[0]);
+    }
+
+    /**
+     * A provider without business data cannot sell an option with a price; the provider sees why.
+     */
+    public function test_without_business_data_priced_option_is_blocked(): void {
+        $this->remove_business_data();
+        $optionid = $this->create_option((int)$this->course->id, 25);
+
+        [$id, $isavailable] = $this->check($optionid, $this->customer);
+        $this->assertEquals(MOD_BOOKING_BO_COND_OPTIONPURCHASABLE, $id);
+        $this->assertFalse($isavailable);
+
+        $manager = $this->getDataGenerator()->create_and_enrol($this->course, provider_role::SHORTNAME);
+        $this->assertSame(
+            get_string('notpurchasable_reasons', 'local_marketplace', get_string('reason_businessdata', 'local_marketplace')),
+            $this->check($optionid, $manager)[2]
+        );
+    }
+
+    /**
+     * With the business data entered the same option with a price is bookable.
+     */
+    public function test_with_business_data_priced_option_is_bookable(): void {
+        $optionid = $this->create_option((int)$this->course->id, 25);
+        $this->assertNotEquals(MOD_BOOKING_BO_COND_OPTIONPURCHASABLE, $this->check($optionid, $this->customer)[0]);
+    }
+
+    /**
+     * A reason that is not about payment blocks the zero-price option as well.
+     */
+    public function test_suspended_provider_cannot_offer_zero_price_option(): void {
+        $this->remove_business_data();
+        $optionid = $this->create_option((int)$this->course->id);
+        $this->suspend();
+        $this->assertEquals(MOD_BOOKING_BO_COND_OPTIONPURCHASABLE, $this->check($optionid, $this->customer)[0]);
+    }
+
+    /**
+     * Takes the legal name away, as after a signup that skipped the business data.
+     */
+    private function remove_business_data(): void {
+        $this->provider->set('legalname', null);
+        $this->provider->set('displayname', 'Annas Yoga');
+        $this->provider->update();
+        hook_callbacks::reset_caches();
+    }
+
+    /**
      * Suspends the provider.
      */
     private function suspend(): void {
@@ -145,12 +202,23 @@ final class option_purchasable_test extends \advanced_testcase {
      * Creates a booking option in a course.
      *
      * @param int $courseid
+     * @param int $price Price in the default price category, 0 for an option without a price.
      * @return int Option id.
      */
-    private function create_option(int $courseid): int {
+    private function create_option(int $courseid, int $price = 0): int {
         $booking = $this->getDataGenerator()->create_module('booking', ['course' => $courseid, 'bookingmanager' => 'admin']);
         /** @var \mod_booking_generator $generator */
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_booking');
-        return (int)$generator->create_option(['bookingid' => (int)$booking->id, 'text' => 'Yoga', 'courseid' => 0])->id;
+        $record = ['bookingid' => (int)$booking->id, 'text' => 'Yoga', 'courseid' => 0];
+        if ($price > 0) {
+            $generator->create_pricecategory((object)[
+                'ordernum' => 1,
+                'identifier' => 'default',
+                'name' => 'Standard',
+                'defaultvalue' => $price,
+            ]);
+            $record += ['useprice' => 1, 'default' => $price, 'importing' => 1];
+        }
+        return (int)$generator->create_option($record)->id;
     }
 }

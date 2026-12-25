@@ -324,7 +324,7 @@ final class debt_recovery {
             return;
         }
         $a = (object)[
-            'provider' => (new provider((int)$debt->providerid))->get('legalname'),
+            'provider' => (new provider((int)$debt->providerid))->get_label(),
             'amount' => statement::money(debt_service::open_amount((int)$debt->id)),
             'error' => $error,
         ];

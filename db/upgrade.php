@@ -138,5 +138,17 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122501, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122502) {
+        // Providers may exist before their business data: no legal name yet, a display name for customers (#2986).
+        $table = new xmldb_table('local_marketplace_provider');
+        $legalname = new xmldb_field('legalname', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'businesstype');
+        $dbman->change_field_notnull($table, $legalname);
+        $displayname = new xmldb_field('displayname', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'legalname');
+        if (!$dbman->field_exists($table, $displayname)) {
+            $dbman->add_field($table, $displayname);
+        }
+        upgrade_plugin_savepoint(true, 2026122502, 'local', 'marketplace');
+    }
+
     return true;
 }

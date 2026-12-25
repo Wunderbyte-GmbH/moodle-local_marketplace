@@ -403,7 +403,7 @@ final class payout_release {
     private function alert(stdClass $row, string $error): void {
         $provider = new provider((int)$row->providerid);
         $a = (object)[
-            'provider' => $provider->get('legalname'),
+            'provider' => $provider->get_label(),
             'amount' => format_float((int)$row->amount / 100, 2) . ' ' . $row->currency,
             'error' => $error,
         ];

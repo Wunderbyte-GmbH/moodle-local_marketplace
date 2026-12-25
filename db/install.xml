@@ -14,7 +14,8 @@
         <FIELD NAME="invoicestart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="First invoice number"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Contact person (user) of the provider, 0 if none"/>
         <FIELD NAME="businesstype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="individual" SEQUENCE="false" COMMENT="individual or company"/>
-        <FIELD NAME="legalname" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="legalname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Legal name; empty until the provider enters the business data"/>
+        <FIELD NAME="displayname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Name of the provider shown to customers; the legal name if empty"/>
         <FIELD NAME="legalform" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="street" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="postcode" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false"/>

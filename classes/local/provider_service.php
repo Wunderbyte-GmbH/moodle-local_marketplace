@@ -35,7 +35,8 @@ final class provider_service {
      * the provider's stable seller key: changing plan or payment mode later only changes its gateways.
      *
      * @param int $courseid Provider course.
-     * @param stdClass $data Provider fields (at least legalname).
+     * @param stdClass $data Provider fields. The legal name may be missing (#2986); the payment account is named
+     *      after the display name, then the legal name, then the course.
      * @return provider
      * @throws moodle_exception If the course already has a provider.
      */
@@ -50,7 +51,8 @@ final class provider_service {
         $transaction = $DB->start_delegated_transaction();
 
         $account = payment_helper::save_payment_account((object)[
-            'name' => $data->legalname,
+            'name' => trim((string)($data->displayname ?? '')) ?: trim((string)($data->legalname ?? ''))
+                ?: format_string($course->fullname),
             'idnumber' => 'marketplace-' . $courseid,
             'contextid' => \context_course::instance($courseid)->id,
             'enabled' => 1,
@@ -71,7 +73,7 @@ final class provider_service {
 
     /** @var string[] Fields a provider may change itself. */
     private const PROVIDER_FIELDS = [
-        'businesstype', 'legalname', 'legalform', 'street', 'postcode', 'city', 'country', 'email',
+        'businesstype', 'legalname', 'displayname', 'legalform', 'street', 'postcode', 'city', 'country', 'email',
         'vatstatus', 'vatid', 'vatnote', 'brandcolor',
     ];
 

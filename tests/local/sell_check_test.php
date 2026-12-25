@@ -161,4 +161,30 @@ final class sell_check_test extends \advanced_testcase {
 
         $this->assertSame([sell_check::REASON_NOTACTIVE, sell_check::REASON_PLAN], sell_check::reasons($this->provider));
     }
+
+    /**
+     * Without business data the provider cannot sell; the reason concerns only offers with a price.
+     */
+    public function test_business_data_missing(): void {
+        $this->provider->set('legalname', '');
+        $this->provider->update();
+        $this->assertSame([sell_check::REASON_BUSINESSDATA], sell_check::reasons($this->provider));
+        $this->assertFalse(sell_check::can_sell($this->provider));
+        $this->assertFalse(sell_check::blocks_free_offers(sell_check::reasons($this->provider)));
+    }
+
+    /**
+     * Payment reasons leave zero-price offers alone; every other reason blocks them too.
+     */
+    public function test_which_reasons_block_free_offers(): void {
+        $this->assertFalse(sell_check::blocks_free_offers([]));
+        $this->assertFalse(sell_check::blocks_free_offers([sell_check::REASON_GATEWAY, sell_check::REASON_STRIPE]));
+        $blocking = [
+            sell_check::REASON_NOTACTIVE, sell_check::REASON_TERMS, sell_check::REASON_PLAN,
+            sell_check::REASON_ACCOUNT, sell_check::REASON_DEBT,
+        ];
+        foreach ($blocking as $reason) {
+            $this->assertTrue(sell_check::blocks_free_offers([sell_check::REASON_BUSINESSDATA, $reason]), $reason);
+        }
+    }
 }

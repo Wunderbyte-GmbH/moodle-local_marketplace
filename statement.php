@@ -53,7 +53,7 @@ $PAGE->set_title(get_string('statement', 'local_marketplace'));
 $PAGE->set_heading(format_string(get_course($courseid)->fullname));
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('statement', 'local_marketplace') . ': ' . format_string($provider->get('legalname')));
+echo $OUTPUT->heading(get_string('statement', 'local_marketplace') . ': ' . format_string($provider->get_label()));
 echo html_writer::tag('p', get_string('statement_intro', 'local_marketplace'));
 
 // Totals.
