@@ -113,6 +113,32 @@
         <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="local_marketplace_signup" COMMENT="Drafts of the provider signup, one per user (#2645)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Chosen plan"/>
+        <FIELD NAME="billingcycle" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="monthly" SEQUENCE="false" COMMENT="monthly or yearly"/>
+        <FIELD NAME="mode" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Start of a paid plan: trial or subscribe; empty while not chosen"/>
+        <FIELD NAME="step" TYPE="char" LENGTH="30" NOTNULL="true" DEFAULT="plan" SEQUENCE="false" COMMENT="Step last shown"/>
+        <FIELD NAME="businessdata" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Business data as JSON"/>
+        <FIELD NAME="businessskipped" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = business step skipped"/>
+        <FIELD NAME="taxdata" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Tax data (TIN, date of birth) as JSON, encrypted"/>
+        <FIELD NAME="termsversion" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Version of the provider terms accepted in the wizard"/>
+        <FIELD NAME="termsaccepted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the terms were accepted"/>
+        <FIELD NAME="termsip" TYPE="char" LENGTH="45" NOTNULL="false" SEQUENCE="false" COMMENT="IP address of the acceptance"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Provider created from the draft"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign-unique" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+        <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="local_marketplace_plan" REFFIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
     <TABLE NAME="local_marketplace_provider_taxdata" COMMENT="DAC7 data of a provider; TIN and date of birth encrypted">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>

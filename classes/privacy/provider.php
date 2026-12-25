@@ -23,6 +23,7 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_marketplace\local\provider as marketplace_provider;
+use local_marketplace\local\signup\draft as signup_draft;
 use local_marketplace\local\taxdata_store;
 
 /**
@@ -80,6 +81,13 @@ class provider implements
             'ip' => 'privacy:metadata:termsacceptance:ip',
             'timecreated' => 'privacy:metadata:termsacceptance:timecreated',
         ], 'privacy:metadata:termsacceptance');
+        $collection->add_database_table('local_marketplace_signup', [
+            'userid' => 'privacy:metadata:signup:userid',
+            'businessdata' => 'privacy:metadata:signup:businessdata',
+            'taxdata' => 'privacy:metadata:signup:taxdata',
+            'termsversion' => 'privacy:metadata:signup:termsversion',
+            'termsip' => 'privacy:metadata:signup:termsip',
+        ], 'privacy:metadata:signup');
         $collection->add_database_table('local_marketplace_dispute', [
             'contestuserid' => 'privacy:metadata:dispute:contestuserid',
             'contestnote' => 'privacy:metadata:dispute:contestnote',
@@ -113,6 +121,14 @@ class provider implements
               WHERE ta.userid = :userid',
             ['courselevel' => CONTEXT_COURSE, 'userid' => $userid]
         );
+        // The user's own signup draft lives in the user context.
+        $contextlist->add_from_sql(
+            'SELECT ctx.id
+               FROM {local_marketplace_signup} s
+               JOIN {context} ctx ON ctx.instanceid = s.userid AND ctx.contextlevel = :userlevel
+              WHERE s.userid = :userid',
+            ['userlevel' => CONTEXT_USER, 'userid' => $userid]
+        );
         return $contextlist;
     }
 
@@ -123,6 +139,14 @@ class provider implements
      */
     public static function get_users_in_context(userlist $userlist): void {
         $context = $userlist->get_context();
+        if ($context->contextlevel == CONTEXT_USER) {
+            $userlist->add_from_sql(
+                'userid',
+                'SELECT userid FROM {local_marketplace_signup} WHERE userid = :userid',
+                ['userid' => $context->instanceid]
+            );
+            return;
+        }
         if ($context->contextlevel != CONTEXT_COURSE) {
             return;
         }
@@ -168,6 +192,38 @@ class provider implements
             self::export_disputes($userid, (int)$record->id, \context::instance_by_id($context));
         }
         self::export_terms_acceptances($userid, $contextlist->get_contextids());
+        self::export_signup_draft($userid, $contextlist->get_contextids());
+    }
+
+    /**
+     * Exports the user's signup draft with the business and tax data in clear text (#2988).
+     *
+     * @param int $userid
+     * @param int[] $contextids
+     */
+    private static function export_signup_draft(int $userid, array $contextids): void {
+        $context = \context_user::instance($userid, IGNORE_MISSING);
+        if (!$context || !in_array($context->id, $contextids)) {
+            return;
+        }
+        $draft = signup_draft::get_for_user($userid);
+        if (!$draft) {
+            return;
+        }
+        $plan = $draft->get_plan();
+        writer::with_context($context)->export_data(
+            [get_string('pluginname', 'local_marketplace'), get_string('signup_title', 'local_marketplace')],
+            (object)[
+                'plan' => $plan ? $plan->get('shortname') : null,
+                'billingcycle' => $draft->get('billingcycle'),
+                'businessdata' => $draft->get_business_data(),
+                'taxdata' => $draft->get_tax_data(),
+                'termsversion' => $draft->get('termsversion'),
+                'termsaccepted' => (int)$draft->get('termsaccepted')
+                    ? \core_privacy\local\request\transform::datetime((int)$draft->get('termsaccepted')) : null,
+                'termsip' => $draft->get('termsip'),
+            ]
+        );
     }
 
     /**
@@ -247,6 +303,11 @@ class provider implements
      * @param \context $context
      */
     public static function delete_data_for_all_users_in_context(\context $context): void {
+        global $DB;
+        if ($context->contextlevel == CONTEXT_USER) {
+            $DB->delete_records('local_marketplace_signup', ['userid' => $context->instanceid]);
+            return;
+        }
         if ($context->contextlevel != CONTEXT_COURSE) {
             return;
         }
@@ -272,6 +333,9 @@ class provider implements
         $DB->set_field('local_marketplace_dispute', 'contestuserid', 0, ['contestuserid' => $userid]);
         foreach ($contextlist->get_contextids() as $contextid) {
             $context = \context::instance_by_id($contextid, IGNORE_MISSING);
+            if ($context && $context->contextlevel == CONTEXT_USER && (int)$context->instanceid === $userid) {
+                $DB->delete_records('local_marketplace_signup', ['userid' => $userid]);
+            }
             $provider = $context && $context->contextlevel == CONTEXT_COURSE
                 ? marketplace_provider::get_by_course((int)$context->instanceid) : null;
             if ($provider) {
@@ -286,7 +350,14 @@ class provider implements
      * @param approved_userlist $userlist
      */
     public static function delete_data_for_users(approved_userlist $userlist): void {
+        global $DB;
         $context = $userlist->get_context();
+        if ($context->contextlevel == CONTEXT_USER) {
+            if (in_array((int)$context->instanceid, array_map('intval', $userlist->get_userids()), true)) {
+                $DB->delete_records('local_marketplace_signup', ['userid' => $context->instanceid]);
+            }
+            return;
+        }
         if ($context->contextlevel != CONTEXT_COURSE) {
             return;
         }

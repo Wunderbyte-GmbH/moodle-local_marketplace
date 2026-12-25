@@ -161,5 +161,16 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122503, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122504) {
+        // Drafts of the provider signup (#2645, #2988).
+        if (!$dbman->table_exists('local_marketplace_signup')) {
+            $dbman->install_one_table_from_xmldb_file(
+                $CFG->dirroot . '/local/marketplace/db/install.xml',
+                'local_marketplace_signup'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026122504, 'local', 'marketplace');
+    }
+
     return true;
 }

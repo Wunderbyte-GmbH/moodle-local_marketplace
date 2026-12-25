@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/signup_layout
+
+    Frame of a page of the provider signup: step bar, chosen plan, "Start over" and the content of the step.
+
+    Context variables required for this template:
+    * heading - Name of the step being shown.
+    * steps - The steps: key, number, name, url, statetext, isdone, iscurrent, islink, shown.
+    * hasplan - Whether a plan is chosen.
+    * planname - Name of the chosen plan.
+    * cycle - Billing cycle as text, empty for a plan without a price.
+    * canrestart - Whether "Start over" is offered.
+    * restarturl - Address that starts over.
+    * content - HTML of the step.
+
+    Example context (json):
+    {
+        "heading": "Your business",
+        "steps": [
+            {"key": "plan", "number": 1, "name": "Plan", "url": "#", "statetext": "done", "isdone": true,
+             "iscurrent": false, "islink": true, "shown": false},
+            {"key": "business", "number": 2, "name": "Your business", "url": "#", "statetext": "current step",
+             "isdone": false, "iscurrent": true, "islink": false, "shown": true}
+        ],
+        "hasplan": true,
+        "planname": "Pro",
+        "cycle": "billed yearly",
+        "canrestart": true,
+        "restarturl": "#",
+        "content": "<p>Content of the step</p>"
+    }
+}}
+<div class="local_marketplace-signup" data-region="local_marketplace-signup">
+    <nav class="local_marketplace-signup-steps mb-4" aria-label="{{#str}}signup_steps, local_marketplace{{/str}}">
+        <ol class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+            {{#steps}}
+            <li class="local_marketplace-signup-step d-flex align-items-center {{#isdone}}is-done{{/isdone}} {{#iscurrent}}is-current{{/iscurrent}} {{#shown}}is-shown{{/shown}}"
+                data-step="{{key}}" {{#shown}}aria-current="step"{{/shown}}>
+                {{#islink}}<a href="{{url}}" class="d-flex align-items-center text-decoration-none">{{/islink}}
+                <span class="badge rounded-pill {{#isdone}}bg-success{{/isdone}}{{^isdone}}{{#iscurrent}}bg-primary{{/iscurrent}}{{^iscurrent}}bg-secondary{{/iscurrent}}{{/isdone}} me-2">{{number}}</span>
+                <span class="{{#shown}}fw-bold{{/shown}}">{{name}}</span>
+                <span class="visually-hidden"> ({{statetext}})</span>
+                {{#islink}}</a>{{/islink}}
+            </li>
+            {{/steps}}
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <h2 class="h3 mb-0">{{heading}}</h2>
+        <div class="d-flex align-items-center gap-3">
+            {{#hasplan}}
+            <span class="local_marketplace-signup-plan badge bg-light text-dark border" data-region="local_marketplace-signup-plan">
+                {{#str}}signup_yourplan, local_marketplace, {{planname}}{{/str}}{{#cycle}}, {{cycle}}{{/cycle}}
+            </span>
+            {{/hasplan}}
+            {{#canrestart}}
+            <a href="{{restarturl}}" class="small" data-action="local_marketplace-signup-restart">{{#str}}signup_restart, local_marketplace{{/str}}</a>
+            {{/canrestart}}
+        </div>
+    </div>
+    <div class="local_marketplace-signup-content" data-region="local_marketplace-signup-content">
+        {{{content}}}
+    </div>
+</div>

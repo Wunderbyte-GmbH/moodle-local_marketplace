@@ -30,9 +30,11 @@ namespace local_marketplace\privacy;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use local_marketplace\local\plan;
 use local_marketplace\local\provider as marketplace_provider;
 use local_marketplace\local\provider_service;
 use local_marketplace\local\provider_terms;
+use local_marketplace\local\signup\draft as signup_draft;
 use local_marketplace\local\taxdata_store;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -164,5 +166,57 @@ final class provider_test extends provider_testcase {
         $this->assertSame(0, (int)$rows[0]->userid);
         $this->provider->read();
         $this->assertSame((int)$this->user->id, (int)$this->provider->get('userid'));
+    }
+
+    /**
+     * The signup draft of a person is found in their user context, exported in clear text and deleted.
+     */
+    public function test_signup_draft(): void {
+        $person = $this->getDataGenerator()->create_user();
+        $usercontext = \context_user::instance($person->id);
+        $draft = signup_draft::start((int)$person->id, plan::get_by_shortname('pro'), signup_draft::CYCLE_YEARLY);
+        $draft->set_business_data(['legalname' => 'Paul Beispiel']);
+        $draft->set_tax_data(['tin' => 'AT-999']);
+        $draft->save();
+
+        $contextids = provider::get_contexts_for_userid((int)$person->id)->get_contextids();
+        $this->assertSame([$usercontext->id], array_map('intval', $contextids));
+        $userlist = new \core_privacy\local\request\userlist($usercontext, 'local_marketplace');
+        provider::get_users_in_context($userlist);
+        $this->assertSame([(int)$person->id], array_map('intval', $userlist->get_userids()));
+
+        $this->export_context_data_for_user((int)$person->id, $usercontext, 'local_marketplace');
+        $data = writer::with_context($usercontext)->get_data([
+            get_string('pluginname', 'local_marketplace'),
+            get_string('signup_title', 'local_marketplace'),
+        ]);
+        $this->assertSame('pro', $data->plan);
+        $this->assertSame('Paul Beispiel', $data->businessdata['legalname']);
+        $this->assertSame('AT-999', $data->taxdata['tin']);
+
+        provider::delete_data_for_user(new approved_contextlist($person, 'local_marketplace', [$usercontext->id]));
+        $this->assertNull(signup_draft::get_for_user((int)$person->id));
+    }
+
+    /**
+     * Deleting by context and by user list removes the draft of that user only.
+     */
+    public function test_signup_draft_deleted_by_context_and_user_list(): void {
+        $person = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $free = plan::get_by_shortname('free');
+        signup_draft::start((int)$person->id, $free, '');
+        signup_draft::start((int)$other->id, $free, '');
+
+        provider::delete_data_for_users(new \core_privacy\local\request\approved_userlist(
+            \context_user::instance($person->id),
+            'local_marketplace',
+            [(int)$person->id]
+        ));
+        $this->assertNull(signup_draft::get_for_user((int)$person->id));
+        $this->assertNotNull(signup_draft::get_for_user((int)$other->id));
+
+        provider::delete_data_for_all_users_in_context(\context_user::instance($other->id));
+        $this->assertNull(signup_draft::get_for_user((int)$other->id));
     }
 }
