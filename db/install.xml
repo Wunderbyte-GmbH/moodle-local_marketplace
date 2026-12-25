@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/marketplace/db" VERSION="20261224" COMMENT="XMLDB file for Moodle local/marketplace"
+<XMLDB PATH="local/marketplace/db" VERSION="20261225" COMMENT="XMLDB file for Moodle local/marketplace"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -76,6 +76,27 @@
         <INDEX NAME="shortname" UNIQUE="true" FIELDS="shortname"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_marketplace_provider_plan_history" COMMENT="Plan periods of the providers; the open period has timeend 0 (#2647)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timestart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Start of the period"/>
+        <FIELD NAME="timeend" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="End of the period, 0 while it is open"/>
+        <FIELD NAME="reason" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Why the period started: signup, trial, trialend, upgrade, downgrade, renewalfailed, admin"/>
+        <FIELD NAME="trial" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = trial period"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+        <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="local_marketplace_plan" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="providerid-timeend" UNIQUE="false" FIELDS="providerid, timeend"/>
+      </INDEXES>
+    </TABLE>
     <TABLE NAME="local_marketplace_provider_taxdata" COMMENT="DAC7 data of a provider; TIN and date of birth encrypted">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
@@ -103,7 +124,7 @@
         <FIELD NAME="identifier" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Cart identifier of the purchase"/>
         <FIELD NAME="stripepaymentid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Row of local_stripeconnect_payment (charge, transfer, application fee ids), express only"/>
         <FIELD NAME="mode" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="express (paid through the platform) or direct (own payment provider, offline)"/>
-        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Plan at the time of sale, empty until plans exist (#2647)"/>
+        <FIELD NAME="planid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Plan whose fees applied at the time of sale; empty if the provider had none (#2647)"/>
         <FIELD NAME="commissionpct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Snapshot: commission percentage"/>
         <FIELD NAME="commissionfixed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Snapshot: fixed commission per item in cents"/>
         <FIELD NAME="processingpct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Snapshot: payment processing percentage"/>

@@ -45,6 +45,16 @@ $tasks = [
         'dayofweek' => '*',
         'month' => '*',
     ],
+    // Ends the trials that are over: the providers go to Free (#2647), every hour.
+    [
+        'classname' => 'local_marketplace\\task\\end_trials',
+        'blocking' => 0,
+        'minute' => '37',
+        'hour' => '*',
+        'day' => '*',
+        'dayofweek' => '*',
+        'month' => '*',
+    ],
     // Reads the Stripe status of providers whose onboarding is not ready yet (#2905), every hour.
     [
         'classname' => 'local_marketplace\task\refresh_onboarding',

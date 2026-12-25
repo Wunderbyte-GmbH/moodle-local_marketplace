@@ -133,6 +133,14 @@ if ($hassiteconfig) {
         '2',
         PARAM_FLOAT
     ));
+    // Length of the trial of a paid plan (#2647).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/trialdays',
+        get_string('trialdays', 'local_marketplace'),
+        get_string('trialdays_desc', 'local_marketplace'),
+        '30',
+        PARAM_INT
+    ));
     // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).
     $settings->add(new admin_setting_configtext(
         'local_marketplace/payoutminimum',

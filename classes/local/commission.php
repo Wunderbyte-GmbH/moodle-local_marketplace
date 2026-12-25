@@ -21,7 +21,8 @@ use local_shopping_cart\shopping_cart_history;
 /**
  * Commission of the platform on Express sales (#2648).
  *
- * Until plans exist (#2647) the rate comes from the marketplace settings. The application fee of an item has two parts
+ * The rate is the one of the provider's plan (#2647); a provider without a plan gets the rate of the marketplace
+ * settings. The application fee of an item has two parts
  * (plan decisions #2661): the plan fee (commissionpct + commissionfixed), returned pro rata on refunds, and the payment
  * processing part (processingpct + processingfixed), which the platform keeps. All amounts are integer cents; the fee
  * of an item never exceeds its price, the processing part is served first.
@@ -46,6 +47,21 @@ final class commission {
             'processingpct' => max(0.0, (float)get_config('local_marketplace', 'processingpct')),
             'processingfixed' => max(0, self::cents((float)get_config('local_marketplace', 'processingfixed'))),
         ];
+    }
+
+    /**
+     * Rate for the sales of a provider: the one of its plan, during a trial the one of Free (#2647). A provider
+     * without a plan gets the rate of the settings.
+     *
+     * @param provider|null $provider
+     * @return array Rate as from rate(), plus 'planid': the plan the rate comes from, null for the settings.
+     */
+    public static function rate_for(?provider $provider): array {
+        $plan = $provider ? plan_service::fee_plan($provider) : null;
+        if ($plan === null) {
+            return self::rate() + ['planid' => null];
+        }
+        return $plan->get_rate() + ['planid' => (int)$plan->get('id')];
     }
 
     /**
@@ -95,7 +111,7 @@ final class commission {
      * @return array<int, int> History id => commission in cents.
      */
     public static function for_cart(int $identifier, int $paymentaccountid): array {
-        $rate = self::rate();
+        $rate = self::rate_for(provider::get_by_paymentaccount($paymentaccountid));
         $result = [];
         foreach (shopping_cart_history::return_data_via_identifier($identifier) as $item) {
             if (!empty($item->accountid) && (int)$item->accountid !== $paymentaccountid) {
