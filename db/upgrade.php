@@ -187,5 +187,27 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122505, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122506) {
+        // Name, email address and confirmation link of the account step of the signup (#2990).
+        $table = new xmldb_table('local_marketplace_signup');
+        $fields = [
+            new xmldb_field('firstname', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'providerid'),
+            new xmldb_field('lastname', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'firstname'),
+            new xmldb_field('email', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'lastname'),
+            new xmldb_field('emailtoken', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'email'),
+            new xmldb_field('emailtokentime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'emailtoken'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $index = new xmldb_index('emailtoken', XMLDB_INDEX_NOTUNIQUE, ['emailtoken']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026122506, 'local', 'marketplace');
+    }
+
     return true;
 }

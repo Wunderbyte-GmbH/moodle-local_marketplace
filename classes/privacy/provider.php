@@ -83,6 +83,9 @@ class provider implements
         ], 'privacy:metadata:termsacceptance');
         $collection->add_database_table('local_marketplace_signup', [
             'userid' => 'privacy:metadata:signup:userid',
+            'firstname' => 'privacy:metadata:signup:name',
+            'lastname' => 'privacy:metadata:signup:name',
+            'email' => 'privacy:metadata:signup:email',
             'businessdata' => 'privacy:metadata:signup:businessdata',
             'taxdata' => 'privacy:metadata:signup:taxdata',
             'termsversion' => 'privacy:metadata:signup:termsversion',

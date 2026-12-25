@@ -77,12 +77,6 @@ class signup_plan implements renderable, templatable {
                 'features' => array_map(static fn(string $feature): array => ['text' => $feature], $plan->feature_list()),
                 'ischosen' => $chosen !== null && (int)$chosen->get('id') === (int)$plan->get('id'),
                 'chooselabel' => get_string('signup_plan_choose', 'local_marketplace', format_string($plan->get('name'))),
-                // The choice leads to the account step with plan and billing cycle; with an account it goes on from there.
-                'chooseurl' => (new moodle_url('/local/marketplace/signup.php', [
-                    'step' => flow::STEP_ACCOUNT,
-                    'plan' => $shortname,
-                    'cycle' => $cycle,
-                ]))->out(false),
             ];
         }
         $cycles = [];
@@ -97,6 +91,11 @@ class signup_plan implements renderable, templatable {
             ];
         }
         return [
+            // The choice is submitted: for a visitor without an account it creates the temporary account (#2990).
+            'action' => (new moodle_url('/local/marketplace/signup.php'))->out(false),
+            'sesskey' => sesskey(),
+            'cycle' => $cycle,
+            'loginurl' => flow::has_account() ? '' : (new moodle_url('/local/marketplace/signup.php', ['login' => 1]))->out(false),
             'intro' => get_string('signup_plan_intro', 'local_marketplace', plan_service::trial_days()),
             'cycles' => $cycles,
             'plans' => $plans,
