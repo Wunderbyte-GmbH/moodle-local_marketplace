@@ -188,15 +188,21 @@ final class flow {
     }
 
     /**
-     * Steps of this signup in their order: a free plan has no subscription step.
+     * Steps of this signup in their order: a free plan has no subscription step, and without a current version of
+     * the provider terms there is no terms step.
      *
      * @return string[]
      */
     public function steps(): array {
-        if ($this->plan !== null && !$this->plan->is_free()) {
-            return self::STEPS;
+        $left = [];
+        if ($this->plan === null || $this->plan->is_free()) {
+            $left[] = self::STEP_SUBSCRIPTION;
         }
-        return array_values(array_diff(self::STEPS, [self::STEP_SUBSCRIPTION]));
+        if (provider_terms::current_version() === '') {
+            // Without a current version there is nothing to accept (#2658).
+            $left[] = self::STEP_TERMS;
+        }
+        return array_values(array_diff(self::STEPS, $left));
     }
 
     /**

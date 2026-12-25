@@ -77,6 +77,7 @@ class draft extends persistent {
             'termsversion' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
             'termsaccepted' => ['type' => PARAM_INT, 'default' => 0],
             'termsip' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
+            'traderconfirmed' => ['type' => PARAM_INT, 'default' => 0],
             'providerid' => ['type' => PARAM_INT, 'default' => null, 'null' => NULL_ALLOWED],
             'firstname' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
             'lastname' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
@@ -227,7 +228,8 @@ class draft extends persistent {
     }
 
     /**
-     * Stores that the current version of the provider terms was accepted in the wizard.
+     * Stores that the current version of the provider terms was accepted in the wizard, and with it the confirmation
+     * to act as a trader (terms A.1): the step asks for both.
      *
      * @param string $version
      * @param int|null $now
@@ -236,6 +238,7 @@ class draft extends persistent {
     public function accept_terms(string $version, ?int $now = null): self {
         $this->raw_set('termsversion', $version);
         $this->raw_set('termsaccepted', $now ?? time());
+        $this->raw_set('traderconfirmed', $now ?? time());
         $this->raw_set('termsip', getremoteaddr(null) ?: null);
         return $this;
     }

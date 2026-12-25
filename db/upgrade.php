@@ -209,5 +209,15 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122506, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122509) {
+        // Confirmation to act as a trader, given with the terms in the signup (#2993).
+        $table = new xmldb_table('local_marketplace_signup');
+        $field = new xmldb_field('traderconfirmed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'termsip');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026122509, 'local', 'marketplace');
+    }
+
     return true;
 }

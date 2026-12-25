@@ -90,6 +90,7 @@ class provider implements
             'taxdata' => 'privacy:metadata:signup:taxdata',
             'termsversion' => 'privacy:metadata:signup:termsversion',
             'termsip' => 'privacy:metadata:signup:termsip',
+            'traderconfirmed' => 'privacy:metadata:signup:traderconfirmed',
         ], 'privacy:metadata:signup');
         $collection->add_database_table('local_marketplace_dispute', [
             'contestuserid' => 'privacy:metadata:dispute:contestuserid',
@@ -225,6 +226,8 @@ class provider implements
                 'termsaccepted' => (int)$draft->get('termsaccepted')
                     ? \core_privacy\local\request\transform::datetime((int)$draft->get('termsaccepted')) : null,
                 'termsip' => $draft->get('termsip'),
+                'traderconfirmed' => (int)$draft->get('traderconfirmed')
+                    ? \core_privacy\local\request\transform::datetime((int)$draft->get('traderconfirmed')) : null,
             ]
         );
     }
