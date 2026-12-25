@@ -26,10 +26,13 @@
  */
 
 use local_marketplace\form\signup_account_form;
+use local_marketplace\form\signup_business_form;
+use local_marketplace\local\business_data;
 use local_marketplace\local\signup\account;
 use local_marketplace\local\signup\draft;
 use local_marketplace\local\signup\flow;
 use local_marketplace\output\signup_account;
+use local_marketplace\output\signup_business;
 use local_marketplace\output\signup_layout;
 use local_marketplace\output\signup_plan;
 
@@ -153,8 +156,19 @@ if ($step === flow::STEP_PLAN) {
         'email' => (string)$draft->get('email'),
     ]);
     $content = $OUTPUT->render(new signup_account($draft, $form->render()));
+} else if ($step === flow::STEP_BUSINESS && $draft) {
+    $form = new signup_business_form($flow->url($step)->out(false));
+    if ($data = $form->get_data()) {
+        business_data::save_to_draft($draft, signup_business_form::is_skip($data) ? null : $data);
+        redirect($flow->url($flow->next($step) ?? $step));
+    }
+    $form->set_data(
+        ['choice' => $draft->get('businessskipped') ? signup_business_form::CHOICE_SKIP : signup_business_form::CHOICE_ENTER]
+        + $draft->get_business_data() + $draft->get_tax_data()
+    );
+    $content = $OUTPUT->render(new signup_business($form->render()));
 } else {
-    // The content of the other steps comes with their own tasks (#2990 to #2997); until then the frame alone is shown.
+    // The content of the other steps comes with their own tasks (#2993 to #2997); until then the frame alone is shown.
     $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
 }
 
