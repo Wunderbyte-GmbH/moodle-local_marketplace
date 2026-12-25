@@ -117,9 +117,9 @@ final class commission {
      * Used when the charged fee differs from the sum of the item commissions; the charged fee wins. Rounding leftovers
      * go to the items with the largest remainders, so the parts always add up to the charged fee.
      *
-     * @param array<int|string, int> $commissions Item key => own commission in cents.
+     * @param int[] $commissions Item key => own commission in cents.
      * @param int $charged Application fee charged by Stripe in cents.
-     * @param array<int|string, int> $prices Item key => price in cents; caps each part, also when all commissions are 0.
+     * @param int[] $prices Item key => price in cents; caps each part, also when all commissions are 0.
      * @return array<int|string, int> Item key => share of the charged fee in cents.
      */
     public static function allocate(array $commissions, int $charged, array $prices): array {
