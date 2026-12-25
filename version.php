@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_marketplace';
-$plugin->version   = 2026122502;
+$plugin->version   = 2026122503;
 $plugin->release   = '0.1.0';
 $plugin->requires  = 2026100500; // Moodle 5.3.
 $plugin->maturity  = MATURITY_ALPHA;

@@ -74,6 +74,12 @@ class provider implements
         $collection->add_database_table('local_marketplace_provider_plan_history', [
             'usermodified' => 'privacy:metadata:planhistory:usermodified',
         ], 'privacy:metadata:planhistory');
+        $collection->add_database_table('local_marketplace_terms_acceptance', [
+            'userid' => 'privacy:metadata:termsacceptance:userid',
+            'version' => 'privacy:metadata:termsacceptance:version',
+            'ip' => 'privacy:metadata:termsacceptance:ip',
+            'timecreated' => 'privacy:metadata:termsacceptance:timecreated',
+        ], 'privacy:metadata:termsacceptance');
         $collection->add_database_table('local_marketplace_dispute', [
             'contestuserid' => 'privacy:metadata:dispute:contestuserid',
             'contestnote' => 'privacy:metadata:dispute:contestnote',
@@ -98,6 +104,15 @@ class provider implements
               WHERE p.userid = :userid',
             ['courselevel' => CONTEXT_COURSE, 'userid' => $userid]
         );
+        // Provider courses for which the user accepted the provider terms.
+        $contextlist->add_from_sql(
+            'SELECT ctx.id
+               FROM {local_marketplace_terms_acceptance} ta
+               JOIN {local_marketplace_provider} p ON p.id = ta.providerid
+               JOIN {context} ctx ON ctx.instanceid = p.courseid AND ctx.contextlevel = :courselevel
+              WHERE ta.userid = :userid',
+            ['courselevel' => CONTEXT_COURSE, 'userid' => $userid]
+        );
         return $contextlist;
     }
 
@@ -114,6 +129,14 @@ class provider implements
         $userlist->add_from_sql(
             'userid',
             'SELECT userid FROM {local_marketplace_provider} WHERE courseid = :courseid AND userid > 0',
+            ['courseid' => $context->instanceid]
+        );
+        $userlist->add_from_sql(
+            'userid',
+            'SELECT ta.userid
+               FROM {local_marketplace_terms_acceptance} ta
+               JOIN {local_marketplace_provider} p ON p.id = ta.providerid
+              WHERE p.courseid = :courseid AND ta.userid > 0',
             ['courseid' => $context->instanceid]
         );
     }
@@ -143,6 +166,48 @@ class provider implements
             writer::with_context(\context::instance_by_id($context))
                 ->export_data([get_string('pluginname', 'local_marketplace')], $export);
             self::export_disputes($userid, (int)$record->id, \context::instance_by_id($context));
+        }
+        self::export_terms_acceptances($userid, $contextlist->get_contextids());
+    }
+
+    /**
+     * Exports the acceptances of the provider terms the user gave (#2658), also for providers of which the user is
+     * not the contact person.
+     *
+     * @param int $userid
+     * @param int[] $contextids
+     */
+    private static function export_terms_acceptances(int $userid, array $contextids): void {
+        global $DB;
+        foreach ($contextids as $contextid) {
+            $context = \context::instance_by_id($contextid, IGNORE_MISSING);
+            if (!$context || $context->contextlevel != CONTEXT_COURSE) {
+                continue;
+            }
+            $provider = marketplace_provider::get_by_course((int)$context->instanceid);
+            if (!$provider) {
+                continue;
+            }
+            $rows = $DB->get_records(
+                'local_marketplace_terms_acceptance',
+                ['providerid' => (int)$provider->get('id'), 'userid' => $userid],
+                'timecreated, id'
+            );
+            if (!$rows) {
+                continue;
+            }
+            $acceptances = [];
+            foreach ($rows as $row) {
+                $acceptances[] = [
+                    'version' => $row->version,
+                    'time' => \core_privacy\local\request\transform::datetime((int)$row->timecreated),
+                    'ip' => $row->ip,
+                ];
+            }
+            writer::with_context($context)->export_data(
+                [get_string('pluginname', 'local_marketplace'), get_string('termsacceptances', 'local_marketplace')],
+                (object)['acceptances' => $acceptances]
+            );
         }
     }
 
@@ -188,6 +253,7 @@ class provider implements
         $provider = marketplace_provider::get_by_course((int)$context->instanceid);
         if ($provider) {
             self::anonymise($provider);
+            self::anonymise_acceptances(['providerid' => (int)$provider->get('id')]);
         }
     }
 
@@ -204,6 +270,14 @@ class provider implements
         }
         // The evidence stays with the dispute (legal claim of the platform), only the link to the person goes.
         $DB->set_field('local_marketplace_dispute', 'contestuserid', 0, ['contestuserid' => $userid]);
+        foreach ($contextlist->get_contextids() as $contextid) {
+            $context = \context::instance_by_id($contextid, IGNORE_MISSING);
+            $provider = $context && $context->contextlevel == CONTEXT_COURSE
+                ? marketplace_provider::get_by_course((int)$context->instanceid) : null;
+            if ($provider) {
+                self::anonymise_acceptances(['providerid' => (int)$provider->get('id'), 'userid' => $userid]);
+            }
+        }
     }
 
     /**
@@ -220,6 +294,23 @@ class provider implements
         if ($provider && in_array((int)$provider->get('userid'), $userlist->get_userids())) {
             self::anonymise($provider);
         }
+        if ($provider) {
+            foreach ($userlist->get_userids() as $userid) {
+                self::anonymise_acceptances(['providerid' => (int)$provider->get('id'), 'userid' => (int)$userid]);
+            }
+        }
+    }
+
+    /**
+     * Removes the person and the IP address from acceptances of the provider terms. The rows stay: that the version
+     * was accepted for the provider, and when, is the platform's proof of the contract.
+     *
+     * @param array $conditions Conditions on local_marketplace_terms_acceptance.
+     */
+    private static function anonymise_acceptances(array $conditions): void {
+        global $DB;
+        $DB->set_field('local_marketplace_terms_acceptance', 'ip', null, $conditions);
+        $DB->set_field('local_marketplace_terms_acceptance', 'userid', 0, $conditions);
     }
 
     /**

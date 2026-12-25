@@ -119,4 +119,45 @@ final class provider_terms_test extends \advanced_testcase {
         set_config('termstext', '<p> </p>', 'local_marketplace');
         $this->assertSame('', provider_terms::text());
     }
+
+    /**
+     * Each acceptance leaves exactly one row with the person, the version, the time and the IP address.
+     */
+    public function test_each_acceptance_leaves_one_row(): void {
+        global $DB;
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        set_config('termsversion', '1', 'local_marketplace');
+
+        provider_terms::accept($this->provider);
+        $rows = provider_terms::acceptances((int)$this->provider->get('id'));
+        $this->assertCount(1, $rows);
+        $this->assertSame((int)$user->id, (int)$rows[0]->userid);
+        $this->assertSame('1', $rows[0]->version);
+        $this->assertSame((int)$this->provider->get('termsaccepted'), (int)$rows[0]->timecreated);
+        $this->assertSame(getremoteaddr(null), $rows[0]->ip);
+
+        // A new version is accepted by an administrator: a second row, the first one stays.
+        set_config('termsversion', '2', 'local_marketplace');
+        $this->setAdminUser();
+        provider_terms::accept($this->provider);
+        $rows = provider_terms::acceptances((int)$this->provider->get('id'));
+        $this->assertSame(['1', '2'], array_column($rows, 'version'));
+        $this->assertSame((int)get_admin()->id, (int)$rows[1]->userid);
+        $this->assertSame(2, $DB->count_records(provider_terms::TABLE));
+    }
+
+    /**
+     * Without a current version nothing is accepted and no row is written.
+     */
+    public function test_no_row_without_terms(): void {
+        global $DB;
+        set_config('termsversion', '', 'local_marketplace');
+        try {
+            provider_terms::accept($this->provider);
+            $this->fail('Accepted without a current version.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame(0, $DB->count_records(provider_terms::TABLE));
+        }
+    }
 }

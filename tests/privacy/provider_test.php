@@ -32,6 +32,7 @@ use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use local_marketplace\local\provider as marketplace_provider;
 use local_marketplace\local\provider_service;
+use local_marketplace\local\provider_terms;
 use local_marketplace\local\taxdata_store;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -101,5 +102,67 @@ final class provider_test extends provider_testcase {
         $this->assertSame('', (string)$this->provider->get('email'));
         $this->assertSame('Anna Muster', $this->provider->get('legalname'));
         $this->assertNull(taxdata_store::read_unchecked((int)$this->provider->get('id')));
+    }
+
+    /**
+     * A person who accepted the provider terms without being the contact person is found, gets the acceptance
+     * exported, and is taken out of the row on deletion; the row stays as proof.
+     */
+    public function test_terms_acceptance_of_another_person(): void {
+        global $DB;
+        set_config('termsversion', '3', 'local_marketplace');
+        $colleague = $this->getDataGenerator()->create_user();
+        $this->setUser($colleague);
+        provider_terms::accept($this->provider);
+        $this->setAdminUser();
+
+        $contextids = provider::get_contexts_for_userid((int)$colleague->id)->get_contextids();
+        $this->assertSame([$this->context->id], array_map('intval', $contextids));
+        $userlist = new \core_privacy\local\request\userlist($this->context, 'local_marketplace');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing(
+            [(int)$this->user->id, (int)$colleague->id],
+            array_map('intval', $userlist->get_userids())
+        );
+
+        $this->export_context_data_for_user((int)$colleague->id, $this->context, 'local_marketplace');
+        $data = writer::with_context($this->context)->get_data([
+            get_string('pluginname', 'local_marketplace'),
+            get_string('termsacceptances', 'local_marketplace'),
+        ]);
+        $this->assertCount(1, $data->acceptances);
+        $this->assertSame('3', $data->acceptances[0]['version']);
+
+        provider::delete_data_for_user(new approved_contextlist($colleague, 'local_marketplace', [$this->context->id]));
+        $rows = provider_terms::acceptances((int)$this->provider->get('id'));
+        $this->assertCount(1, $rows);
+        $this->assertSame(0, (int)$rows[0]->userid);
+        $this->assertNull($rows[0]->ip);
+        $this->assertSame('3', $rows[0]->version);
+        // The contact person's provider data is untouched by the colleague's deletion.
+        $this->provider->read();
+        $this->assertSame((int)$this->user->id, (int)$this->provider->get('userid'));
+        $this->assertSame(0, $DB->count_records(provider_terms::TABLE, ['userid' => $colleague->id]));
+    }
+
+    /**
+     * Deleting by user list takes the listed persons out of the acceptances.
+     */
+    public function test_delete_for_users_covers_acceptances(): void {
+        set_config('termsversion', '3', 'local_marketplace');
+        $colleague = $this->getDataGenerator()->create_user();
+        $this->setUser($colleague);
+        provider_terms::accept($this->provider);
+        $this->setAdminUser();
+
+        provider::delete_data_for_users(new \core_privacy\local\request\approved_userlist(
+            $this->context,
+            'local_marketplace',
+            [(int)$colleague->id]
+        ));
+        $rows = provider_terms::acceptances((int)$this->provider->get('id'));
+        $this->assertSame(0, (int)$rows[0]->userid);
+        $this->provider->read();
+        $this->assertSame((int)$this->user->id, (int)$this->provider->get('userid'));
     }
 }

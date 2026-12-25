@@ -150,5 +150,16 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122502, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122503) {
+        // One row per acceptance of the provider terms (#2658, #2987).
+        if (!$dbman->table_exists('local_marketplace_terms_acceptance')) {
+            $dbman->install_one_table_from_xmldb_file(
+                $CFG->dirroot . '/local/marketplace/db/install.xml',
+                'local_marketplace_terms_acceptance'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026122503, 'local', 'marketplace');
+    }
+
     return true;
 }
