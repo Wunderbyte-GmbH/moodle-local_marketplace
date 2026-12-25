@@ -229,8 +229,9 @@ Auf einem frischen Moodle lässt sich `local_marketplace` nicht ohne seine Abhä
 | `theme_boost_union` | `theme/boost_union` | moodle.org | passend zur Moodle-Version |
 
 Der Zweig `main` von Warenkorb und Booking ist älter als die geforderten Versionen; deshalb `MOODLE_405_DEV`.
-Reihenfolge: Plugins in die Verzeichnisse legen (ab Moodle 5.1 unter `public/`), dann
-`php admin/cli/upgrade.php`, danach `php admin/tool/phpunit/cli/init.php` (ab 5.1 `public/admin/…`).
+Das Plugin unterstützt nur Moodle 5.3 (`$plugin->supported` in `version.php`; die CI testet genau diese Version).
+Reihenfolge: Plugins in die Verzeichnisse unter `public/` legen, dann
+`php admin/cli/upgrade.php`, danach `php public/admin/tool/phpunit/cli/init.php`.
 Tests des Plugins: `vendor/bin/phpunit --testsuite local_marketplace_testsuite`.
 Dieselben Zweige stehen in `.github/workflows/moodle-plugin-ci.yml`.
 
