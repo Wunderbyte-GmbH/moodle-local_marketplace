@@ -172,5 +172,20 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122504, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122505) {
+        // Tagline and feature list of a plan for the plan step of the signup (#2989).
+        $table = new xmldb_table('local_marketplace_plan');
+        $fields = [
+            new xmldb_field('tagline', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'name'),
+            new xmldb_field('features', XMLDB_TYPE_TEXT, null, null, null, null, null, 'tagline'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026122505, 'local', 'marketplace');
+    }
+
     return true;
 }

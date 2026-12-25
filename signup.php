@@ -28,6 +28,7 @@
 use local_marketplace\local\signup\draft;
 use local_marketplace\local\signup\flow;
 use local_marketplace\output\signup_layout;
+use local_marketplace\output\signup_plan;
 
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- The first steps are public; later steps are guarded below.
 require_once(__DIR__ . '/../../config.php');
@@ -72,8 +73,13 @@ $title = get_string('signup_title', 'local_marketplace');
 $PAGE->set_title($title . ': ' . get_string('signup_step_' . $step, 'local_marketplace'));
 $PAGE->set_heading($title);
 
-// The content of each step comes with its own task (#2989 to #2997); until then the frame alone is shown.
-$content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
+if ($step === flow::STEP_PLAN) {
+    // The prices are shown for the cycle named in the address, otherwise for the one chosen so far.
+    $content = $OUTPUT->render(new signup_plan($flow, $cycle !== '' ? $cycle : $flow->get_cycle()));
+} else {
+    // The content of the other steps comes with their own tasks (#2990 to #2997); until then the frame alone is shown.
+    $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
+}
 
 echo $OUTPUT->header();
 echo $OUTPUT->render(new signup_layout($flow, $step, $content));
