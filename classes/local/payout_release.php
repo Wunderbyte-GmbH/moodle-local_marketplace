@@ -281,7 +281,7 @@ final class payout_release {
      * Safe to repeat: the fee already taken is stored on the payout row, each reversal has its own key.
      *
      * @param stdClass $row Payout row.
-     * @param array<int, int> $covered Settlement id => open amount, oldest first.
+     * @param int[] $covered Settlement id => open amount, oldest first.
      * @param int $fee Fee in cents.
      * @return bool Whether the whole fee is taken; otherwise the attempt counts as failed.
      */

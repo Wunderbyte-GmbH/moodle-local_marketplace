@@ -25,10 +25,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_marketplace';
-$plugin->version   = 2026122200;
+$plugin->version   = 2026122400;
 $plugin->release   = '0.1.0';
 $plugin->requires  = 2025041400; // Moodle 5.0 for development; raised to 5.3 with the port.
 $plugin->maturity  = MATURITY_ALPHA;
+// Also tells the CI which Moodle branches to test; without it the test matrix stays empty.
+$plugin->supported = [500, 503];
 $plugin->dependencies = [
     'local_shopping_cart' => 2026122202,
     'local_stripeconnect' => 2026122200,

@@ -23,11 +23,12 @@
  */
 
 /**
- * Creates the course role "Provider".
+ * Creates the course role "Provider" and the launch plans.
  *
  * @return bool
  */
 function xmldb_local_marketplace_install() {
     \local_marketplace\local\provider_role::ensure();
+    \local_marketplace\local\plan::seed_defaults();
     return true;
 }

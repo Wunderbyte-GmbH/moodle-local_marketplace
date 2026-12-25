@@ -33,6 +33,12 @@ if ($hassiteconfig || has_capability('local/marketplace:manageall', context_syst
         'local/marketplace:manageall'
     ));
     $ADMIN->add('local_marketplace', new admin_externalpage(
+        'local_marketplace_plans',
+        get_string('plans', 'local_marketplace'),
+        new moodle_url('/local/marketplace/plans.php'),
+        'local/marketplace:manageall'
+    ));
+    $ADMIN->add('local_marketplace', new admin_externalpage(
         'local_marketplace_debts',
         get_string('debts', 'local_marketplace'),
         new moodle_url('/local/marketplace/debts.php'),
@@ -117,6 +123,14 @@ if ($hassiteconfig) {
         get_string('processingfixed', 'local_marketplace'),
         get_string('processingfixed_desc', 'local_marketplace'),
         '0',
+        PARAM_FLOAT
+    ));
+    // Guard for the plans: lowest plan fee of a plan with Express (#2661, #2647).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/minplanfeepct',
+        get_string('minplanfeepct', 'local_marketplace'),
+        get_string('minplanfeepct_desc', 'local_marketplace'),
+        '2',
         PARAM_FLOAT
     ));
     // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).

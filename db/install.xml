@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/marketplace/db" VERSION="20261207" COMMENT="XMLDB file for Moodle local/marketplace"
+<XMLDB PATH="local/marketplace/db" VERSION="20261224" COMMENT="XMLDB file for Moodle local/marketplace"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -44,10 +44,36 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="courseid" TYPE="foreign-unique" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
         <KEY NAME="paymentaccountid" TYPE="foreign-unique" FIELDS="paymentaccountid" REFTABLE="payment_accounts" REFFIELDS="id"/>
+        <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="local_marketplace_plan" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="costcenter" UNIQUE="true" FIELDS="costcenter"/>
         <INDEX NAME="invoiceprefix" UNIQUE="true" FIELDS="invoiceprefix"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_marketplace_plan" COMMENT="Plans of the marketplace with their prices and fees (#2647)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="shortname" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="Stable key, e.g. free, pro, premium"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Display name, may hold multilang tags"/>
+        <FIELD NAME="monthlyfee" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Net price per month in cents, billed monthly"/>
+        <FIELD NAME="yearlyfee" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Net price per month in cents, billed yearly"/>
+        <FIELD NAME="planfeepct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Plan fee on Express payments in percent"/>
+        <FIELD NAME="planfeefixed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Plan fee per Express payment in cents"/>
+        <FIELD NAME="processingpct" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Payment processing on Express payments in percent"/>
+        <FIELD NAME="processingfixed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Payment processing per Express payment in cents"/>
+        <FIELD NAME="paymentmodes" TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="express" SEQUENCE="false" COMMENT="Allowed payment modes, comma separated: express, own"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="visible" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="shortname" UNIQUE="true" FIELDS="shortname"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_marketplace_provider_taxdata" COMMENT="DAC7 data of a provider; TIN and date of birth encrypted">

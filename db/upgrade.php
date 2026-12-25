@@ -112,5 +112,20 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121500, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122400) {
+        // Plans with their prices and fees as records (#2647, #2983).
+        if (!$dbman->table_exists('local_marketplace_plan')) {
+            $dbman->install_one_table_from_xmldb_file(
+                $CFG->dirroot . '/local/marketplace/db/install.xml',
+                'local_marketplace_plan'
+            );
+        }
+        $table = new xmldb_table('local_marketplace_provider');
+        $key = new xmldb_key('planid', XMLDB_KEY_FOREIGN, ['planid'], 'local_marketplace_plan', ['id']);
+        $dbman->add_key($table, $key);
+        \local_marketplace\local\plan::seed_defaults();
+        upgrade_plugin_savepoint(true, 2026122400, 'local', 'marketplace');
+    }
+
     return true;
 }
