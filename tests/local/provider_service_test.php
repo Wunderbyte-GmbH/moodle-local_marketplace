@@ -174,4 +174,42 @@ final class provider_service_test extends \advanced_testcase {
         $option = $generator->create_option(['bookingid' => (int)$booking->id, 'text' => 'Yoga', 'courseid' => $courseid]);
         return (int)$option->id;
     }
+
+    /**
+     * A provider can be created without a legal name; the payment account is named after the display name.
+     */
+    public function test_create_without_legal_name(): void {
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Yoga am See']);
+        $provider = provider_service::create((int)$course->id, (object)['displayname' => 'Annas Yoga']);
+
+        $this->assertFalse($provider->has_business_data());
+        $this->assertSame('Annas Yoga', $provider->get_display_name());
+        $this->assertSame('Annas Yoga', $provider->get_label());
+        $account = new \core_payment\account((int)$provider->get('paymentaccountid'));
+        $this->assertSame('Annas Yoga', $account->get('name'));
+
+        // Without any name the account is named after the course.
+        $other = $this->getDataGenerator()->create_course(['fullname' => 'Hof Sonnberg']);
+        $nameless = provider_service::create((int)$other->id, (object)[]);
+        $this->assertSame('Hof Sonnberg', (new \core_payment\account((int)$nameless->get('paymentaccountid')))->get('name'));
+    }
+
+    /**
+     * Customers see the display name; without one they see the legal name, as before.
+     */
+    public function test_display_name_falls_back_to_legal_name(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $provider = provider_service::create((int)$course->id, (object)['legalname' => 'Anna Muster e.U.']);
+        $this->assertTrue($provider->has_business_data());
+        $this->assertSame('Anna Muster e.U.', $provider->get_display_name());
+
+        provider_service::save((object)['id' => $provider->get('id'), 'displayname' => 'Annas Yoga'], false);
+        $provider = new provider((int)$provider->get('id'));
+        $this->assertSame('Annas Yoga', $provider->get_display_name());
+        $this->assertSame('Anna Muster e.U.', $provider->get_label());
+
+        $hook = new \local_shopping_cart\hook\seller_display_name((int)$provider->get('paymentaccountid'));
+        \local_marketplace\hook_callbacks::seller_display_name($hook);
+        $this->assertSame('Annas Yoga', $hook->get_name());
+    }
 }

@@ -56,7 +56,7 @@ if ($courseid && !has_capability('local/marketplace:manageall', $systemcontext))
 $pageparams = $id ? ['id' => $id] : ($courseid ? ['courseid' => $courseid] : []);
 $PAGE->set_url(new moodle_url('/local/marketplace/provider.php', $pageparams));
 $PAGE->set_context($context);
-$title = $provider ? format_string($provider->get('legalname')) : get_string('addprovider', 'local_marketplace');
+$title = $provider ? format_string($provider->get_label()) : get_string('addprovider', 'local_marketplace');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
 

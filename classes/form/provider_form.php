@@ -94,6 +94,9 @@ class provider_form extends \moodleform {
         $mform->addElement('text', 'legalname', get_string('legalname', 'local_marketplace'), ['size' => 60]);
         $mform->setType('legalname', PARAM_TEXT);
         $mform->addRule('legalname', null, 'required', null, 'client');
+        $mform->addElement('text', 'displayname', get_string('displayname', 'local_marketplace'), ['size' => 60]);
+        $mform->setType('displayname', PARAM_TEXT);
+        $mform->addHelpButton('displayname', 'displayname', 'local_marketplace');
         $mform->addElement('text', 'legalform', get_string('legalform', 'local_marketplace'));
         $mform->setType('legalform', PARAM_TEXT);
         $mform->hideIf('legalform', 'businesstype', 'neq', provider::BUSINESS_COMPANY);

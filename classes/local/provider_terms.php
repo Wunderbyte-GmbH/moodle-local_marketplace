@@ -29,6 +29,9 @@ use local_marketplace\event\terms_accepted;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class provider_terms {
+    /** @var string Table with one row per acceptance. */
+    public const TABLE = 'local_marketplace_terms_acceptance';
+
     /**
      * Current version of the provider terms; empty while there are none.
      *
@@ -66,7 +69,8 @@ final class provider_terms {
     }
 
     /**
-     * Records that the current user accepted the current version for the provider.
+     * Records that the current user accepted the current version for the provider: on the provider and as one row
+     * of the acceptance history (who, which version, when, from which IP address).
      *
      * @param provider $provider
      * @throws \moodle_exception Without a current version.
@@ -76,9 +80,31 @@ final class provider_terms {
         if ($current === '') {
             throw new \moodle_exception('error:noterms', 'local_marketplace');
         }
+        global $DB, $USER;
+        $now = time();
+        $transaction = $DB->start_delegated_transaction();
         $provider->set('termsversion', $current);
-        $provider->set('termsaccepted', time());
+        $provider->set('termsaccepted', $now);
         $provider->update();
+        $DB->insert_record(self::TABLE, (object)[
+            'providerid' => (int)$provider->get('id'),
+            'userid' => (int)($USER->id ?? 0),
+            'version' => $current,
+            'ip' => getremoteaddr(null) ?: null,
+            'timecreated' => $now,
+        ]);
+        $transaction->allow_commit();
         terms_accepted::create_from_provider($provider)->trigger();
+    }
+
+    /**
+     * All acceptances of a provider, oldest first.
+     *
+     * @param int $providerid
+     * @return \stdClass[]
+     */
+    public static function acceptances(int $providerid): array {
+        global $DB;
+        return array_values($DB->get_records(self::TABLE, ['providerid' => $providerid], 'timecreated, id'));
     }
 }

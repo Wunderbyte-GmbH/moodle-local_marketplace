@@ -129,7 +129,7 @@ final class onboarding_service {
                 $country,
                 $email,
                 (string)$provider->get('businesstype'),
-                ['legalname' => (string)$provider->get('legalname'), 'displayname' => (string)$provider->get('legalname')],
+                ['legalname' => (string)$provider->get('legalname'), 'displayname' => $provider->get_display_name()],
                 'marketplace-onboarding-' . $provider->get('id')
             );
             $account = (string)self::ok($result)->id;

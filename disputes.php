@@ -52,7 +52,7 @@ if ($courseid) {
     $PAGE->set_context($context);
     $PAGE->set_title(get_string('disputes', 'local_marketplace'));
     $PAGE->set_heading(format_string(get_course($courseid)->fullname));
-    $providers = [(int)$provider->get('id') => format_string($provider->get('legalname'))];
+    $providers = [(int)$provider->get('id') => format_string($provider->get_label())];
     $disputes = dispute_service::find((int)$provider->get('id'));
 } else {
     // Platform view in the site administration.
@@ -60,7 +60,7 @@ if ($courseid) {
     $url = new moodle_url('/local/marketplace/disputes.php', array_filter(['providerid' => $providerid]));
     $providers = [];
     foreach (provider::get_records([], 'legalname') as $record) {
-        $providers[(int)$record->get('id')] = format_string($record->get('legalname'));
+        $providers[(int)$record->get('id')] = format_string($record->get_label());
     }
     $disputes = dispute_service::find($providerid ?: null);
 }

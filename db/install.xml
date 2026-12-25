@@ -14,7 +14,8 @@
         <FIELD NAME="invoicestart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="First invoice number"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Contact person (user) of the provider, 0 if none"/>
         <FIELD NAME="businesstype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="individual" SEQUENCE="false" COMMENT="individual or company"/>
-        <FIELD NAME="legalname" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="legalname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Legal name; empty until the provider enters the business data"/>
+        <FIELD NAME="displayname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Name of the provider shown to customers; the legal name if empty"/>
         <FIELD NAME="legalform" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="street" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="postcode" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false"/>
@@ -96,6 +97,21 @@
       <INDEXES>
         <INDEX NAME="providerid-timeend" UNIQUE="false" FIELDS="providerid, timeend"/>
       </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_marketplace_terms_acceptance" COMMENT="Every acceptance of the provider terms: who accepted which version for which provider, and when (#2658)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Person who accepted, 0 after the person's data was deleted"/>
+        <FIELD NAME="version" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="Accepted version of the provider terms"/>
+        <FIELD NAME="ip" TYPE="char" LENGTH="45" NOTNULL="false" SEQUENCE="false" COMMENT="IP address of the acceptance"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time of the acceptance"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
     </TABLE>
     <TABLE NAME="local_marketplace_provider_taxdata" COMMENT="DAC7 data of a provider; TIN and date of birth encrypted">
       <FIELDS>

@@ -46,7 +46,7 @@ $params = array_filter(['providerid' => $providerid, 'all' => (int)$all]);
 $listurl = new moodle_url('/local/marketplace/debts.php', $params);
 $providers = [];
 foreach (provider::get_records([], 'legalname') as $provider) {
-    $providers[(int)$provider->get('id')] = format_string($provider->get('legalname'));
+    $providers[(int)$provider->get('id')] = format_string($provider->get_label());
 }
 
 if ($action === 'add' && $providers) {

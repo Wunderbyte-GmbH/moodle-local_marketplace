@@ -69,7 +69,8 @@ class provider extends persistent {
                 'default' => self::BUSINESS_INDIVIDUAL,
                 'choices' => [self::BUSINESS_INDIVIDUAL, self::BUSINESS_COMPANY],
             ],
-            'legalname' => ['type' => PARAM_TEXT],
+            'legalname' => $text,
+            'displayname' => $text,
             'legalform' => $text,
             'street' => $text,
             'postcode' => $text,
@@ -148,6 +149,36 @@ class provider extends persistent {
             return null;
         }
         return self::get_record(['costcenter' => $costcenter]) ?: null;
+    }
+
+    /**
+     * Name shown to customers: the display name, or the legal name while none is set.
+     *
+     * @return string
+     */
+    public function get_display_name(): string {
+        return trim((string)$this->raw_get('displayname')) ?: trim((string)$this->raw_get('legalname'));
+    }
+
+    /**
+     * Name for lists and messages of the platform: the legal name, or the display name while there is none.
+     *
+     * @return string
+     */
+    public function get_label(): string {
+        return trim((string)$this->raw_get('legalname')) ?: trim((string)$this->raw_get('displayname'));
+    }
+
+    /**
+     * Whether the provider has entered the business data, which every offer with a price needs (#2986).
+     *
+     * The legal name stands for it: it is what the signup lets a provider skip, and no receipt can be issued
+     * without it.
+     *
+     * @return bool
+     */
+    public function has_business_data(): bool {
+        return trim((string)$this->raw_get('legalname')) !== '';
     }
 
     /**
