@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->libdir . '/formslib.php');
 
+use local_marketplace\local\business_data;
 use local_marketplace\local\provider;
 
 /**
@@ -180,16 +181,8 @@ class provider_form extends \moodleform {
         if (!empty($data['courseid']) && !$id && provider::get_by_course((int)$data['courseid'])) {
             $errors['courseid'] = get_string('error:provideralreadyexists', 'local_marketplace', '');
         }
-        $dob = trim((string)($data['dateofbirth'] ?? ''));
-        if ($dob !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dob)) {
-            $errors['dateofbirth'] = get_string('error:dateformat', 'local_marketplace');
-        }
-        if (
-            ($data['businesstype'] ?? '') === provider::BUSINESS_COMPANY
-            && provider::is_sole_proprietorship((string)($data['legalname'] ?? ''), (string)($data['legalform'] ?? ''))
-        ) {
-            $errors['businesstype'] = get_string('error:soleproprietorship', 'local_marketplace');
-        }
+        // The rules for business and tax data are shared with the signup (#2991).
+        $errors += business_data::validate($data);
         if (!empty($data['brandcolor']) && !preg_match('/^#[0-9a-fA-F]{3,8}$/', $data['brandcolor'])) {
             $errors['brandcolor'] = get_string('error:color', 'local_marketplace');
         }
