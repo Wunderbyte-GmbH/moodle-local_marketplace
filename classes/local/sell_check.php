@@ -76,8 +76,11 @@ final class sell_check {
             $reasons[] = self::REASON_TERMS;
         }
 
+        // A Free provider has nothing that can run out, and a trial that is over falls back to Free (#2985).
         $validuntil = (int)$provider->get('planvaliduntil');
-        if ($validuntil > 0 && $validuntil < time()) {
+        $plan = plan_service::plan_of($provider);
+        $cannotexpire = $plan !== null && ($plan->is_free() || plan_service::is_on_trial($provider));
+        if ($validuntil > 0 && $validuntil < time() && !$cannotexpire) {
             $reasons[] = self::REASON_PLAN;
         }
 

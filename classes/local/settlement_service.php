@@ -132,7 +132,7 @@ final class settlement_service {
 
         $paid = commission::cents((float)$ledger->price);
         $discount = commission::cents((float)($ledger->discount ?? 0));
-        $rate = commission::rate();
+        $rate = commission::rate_for($provider);
         $checkout = $this->express_checkout($ledger);
         $share = $checkout ? $this->commission_share($ledger, $checkout, $rate) : 0;
         $split = commission::split($paid, (string)$ledger->componentname, (string)$ledger->area, $rate);
@@ -146,7 +146,7 @@ final class settlement_service {
             'identifier' => $ledger->identifier !== null ? (int)$ledger->identifier : null,
             'stripepaymentid' => $checkout ? (int)$checkout->id : null,
             'mode' => $checkout ? self::MODE_EXPRESS : self::MODE_DIRECT,
-            'planid' => null,
+            'planid' => $checkout ? $rate['planid'] : null,
             'commissionpct' => $checkout ? $rate['pct'] : 0,
             'commissionfixed' => $checkout ? $rate['fixed'] : 0,
             'processingpct' => $checkout ? $rate['processingpct'] : 0,

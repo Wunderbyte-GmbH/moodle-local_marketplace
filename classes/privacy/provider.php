@@ -68,6 +68,12 @@ class provider implements
         $collection->add_database_table('local_marketplace_debt_payment', [
             'usermodified' => 'privacy:metadata:debtpayment:usermodified',
         ], 'privacy:metadata:debtpayment');
+        $collection->add_database_table('local_marketplace_plan', [
+            'usermodified' => 'privacy:metadata:plan:usermodified',
+        ], 'privacy:metadata:plan');
+        $collection->add_database_table('local_marketplace_provider_plan_history', [
+            'usermodified' => 'privacy:metadata:planhistory:usermodified',
+        ], 'privacy:metadata:planhistory');
         $collection->add_database_table('local_marketplace_dispute', [
             'contestuserid' => 'privacy:metadata:dispute:contestuserid',
             'contestnote' => 'privacy:metadata:dispute:contestnote',
