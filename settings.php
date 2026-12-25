@@ -141,6 +141,14 @@ if ($hassiteconfig) {
         '30',
         PARAM_INT
     ));
+    // Signup drafts nobody touched for this long are deleted (#2988).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/signupdraftdays',
+        get_string('signupdraftdays', 'local_marketplace'),
+        get_string('signupdraftdays_desc', 'local_marketplace'),
+        '30',
+        PARAM_INT
+    ));
     // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).
     $settings->add(new admin_setting_configtext(
         'local_marketplace/payoutminimum',

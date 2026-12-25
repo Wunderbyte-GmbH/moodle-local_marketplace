@@ -55,6 +55,16 @@ $tasks = [
         'dayofweek' => '*',
         'month' => '*',
     ],
+    // Deletes abandoned drafts of the provider signup (#2988), every night.
+    [
+        'classname' => 'local_marketplace\\task\\delete_signup_drafts',
+        'blocking' => 0,
+        'minute' => '12',
+        'hour' => '3',
+        'day' => '*',
+        'dayofweek' => '*',
+        'month' => '*',
+    ],
     // Reads the Stripe status of providers whose onboarding is not ready yet (#2905), every hour.
     [
         'classname' => 'local_marketplace\task\refresh_onboarding',
