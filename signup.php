@@ -17,16 +17,19 @@
 /**
  * Provider signup: one page per step (#2645). The steps and their guards are in local\signup\flow.
  *
- * The plan step and the account step are public. Before login the chosen plan and billing cycle travel in the
- * address; after login they are written to the visitor's draft.
+ * The plan step is public. Choosing a plan creates a temporary account that holds the draft, so nobody has to log
+ * in to start; the account is verified in its own step before the terms (#2990).
  *
  * @package    local_marketplace
  * @copyright  2026 Wunderbyte GmbH
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_marketplace\form\signup_account_form;
+use local_marketplace\local\signup\account;
 use local_marketplace\local\signup\draft;
 use local_marketplace\local\signup\flow;
+use local_marketplace\output\signup_account;
 use local_marketplace\output\signup_layout;
 use local_marketplace\output\signup_plan;
 
@@ -37,6 +40,9 @@ $requested = optional_param('step', '', PARAM_ALPHA);
 $planname = optional_param('plan', '', PARAM_ALPHANUMEXT);
 $cycle = optional_param('cycle', '', PARAM_ALPHA);
 $restart = optional_param('restart', 0, PARAM_BOOL);
+$choose = optional_param('choose', 0, PARAM_BOOL);
+$login = optional_param('login', 0, PARAM_BOOL);
+$handover = optional_param('handover', '', PARAM_RAW);
 
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url(new moodle_url('/local/marketplace/signup.php', array_filter(['step' => $requested])));
@@ -44,15 +50,69 @@ $PAGE->set_pagelayout('standard');
 
 if ($restart) {
     require_sesskey();
-    $draft = flow::has_account() ? draft::get_for_user((int)$USER->id) : null;
+    $draft = flow::has_user() ? draft::get_for_user((int)$USER->id) : null;
     if ($draft && !$draft->is_finished()) {
         $draft->delete();
     }
     redirect(new moodle_url('/local/marketplace/signup.php', ['step' => flow::STEP_PLAN]));
 }
 
-$flow = flow::for_current_user($planname, $cycle);
+account::refresh_session_user();
+
+if ($handover !== '') {
+    // Back from ending the session of a temporary account: note the draft for the hand-over, then log in.
+    $valid = account::accept_handover($handover);
+    $SESSION->wantsurl = (new moodle_url('/local/marketplace/signup.php'))->out(false);
+    $issuerid = optional_param('issuerid', 0, PARAM_INT);
+    foreach ($issuerid ? account::issuers() : [] as $issuer) {
+        if ((int)$issuer->get('id') === $issuerid) {
+            // The login belongs to the existing account: log in there with it.
+            redirect(new moodle_url('/auth/oauth2/login.php', [
+                'id' => $issuerid,
+                'wantsurl' => $SESSION->wantsurl,
+                'sesskey' => sesskey(),
+            ]));
+        }
+    }
+    if ($valid && !$login) {
+        \core\notification::info(get_string('signup_account_existing', 'local_marketplace'));
+    }
+    redirect(get_login_url());
+}
+
+if ($login && !flow::has_account()) {
+    // A visitor who already has an account logs in; what was entered with a temporary account is handed over.
+    if (flow::has_user()) {
+        $draft = draft::get_for_user((int)$USER->id);
+        if ($draft && !$draft->is_finished()) {
+            $url = account::prepare_login($draft);
+            $url->param('login', 1);
+            redirect($url);
+        }
+        // Ending the session closes it, so the login is prepared by the next request.
+        require_logout();
+        redirect(new moodle_url('/local/marketplace/signup.php', ['login' => 1]));
+    }
+    $SESSION->wantsurl = (new moodle_url('/local/marketplace/signup.php'))->out(false);
+    redirect(get_login_url());
+}
+
+if ($choose) {
+    // A plan is chosen by a submitted form: for a visitor without an account this creates the temporary account.
+    require_sesskey();
+    if (!flow::has_user() && !account::can_create_temporary()) {
+        $back = new moodle_url('/local/marketplace/signup.php', ['plan' => $planname, 'cycle' => $cycle]);
+        $SESSION->wantsurl = $back->out(false);
+        redirect(get_login_url());
+    }
+}
+
+$flow = flow::for_current_user($planname, $cycle, (bool)$choose);
 $step = $flow->resolve($requested);
+if ($choose) {
+    // Go on with the step after the choice, under its own address.
+    redirect($flow->url($flow->current()));
+}
 if ($step !== $requested) {
     // Always show a step under its own address: a guard sent the visitor elsewhere, or no step was named.
     redirect($flow->url($step));
@@ -76,6 +136,23 @@ $PAGE->set_heading($title);
 if ($step === flow::STEP_PLAN) {
     // The prices are shown for the cycle named in the address, otherwise for the one chosen so far.
     $content = $OUTPUT->render(new signup_plan($flow, $cycle !== '' ? $cycle : $flow->get_cycle()));
+} else if ($step === flow::STEP_ACCOUNT && $draft) {
+    $form = new signup_account_form($flow->url($step)->out(false));
+    if ($data = $form->get_data()) {
+        $sent = account::request_email($draft, $data->firstname, $data->lastname, $data->email);
+        redirect(
+            $flow->url($step),
+            get_string($sent ? 'signup_account_sent' : 'signup_account_wait', 'local_marketplace', s($data->email)),
+            null,
+            $sent ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
+        );
+    }
+    $form->set_data([
+        'firstname' => (string)$draft->get('firstname'),
+        'lastname' => (string)$draft->get('lastname'),
+        'email' => (string)$draft->get('email'),
+    ]);
+    $content = $OUTPUT->render(new signup_account($draft, $form->render()));
 } else {
     // The content of the other steps comes with their own tasks (#2990 to #2997); until then the frame alone is shown.
     $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');

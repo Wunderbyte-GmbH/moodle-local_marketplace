@@ -277,6 +277,8 @@ $string['privacy:metadata:settlemententry'] = 'Geldbewegungen der Abrechnungen m
 $string['privacy:metadata:settlemententry:usermodified'] = 'Person, die eine manuelle Korrektur erfasst hat. Automatische Einträge speichern keine Person.';
 $string['privacy:metadata:signup'] = 'Entwürfe der Anbieter-Anmeldung.';
 $string['privacy:metadata:signup:businessdata'] = 'In der Anmeldung eingegebene Unternehmensdaten (Namen, Adresse, Angaben zur Umsatzsteuer).';
+$string['privacy:metadata:signup:email'] = 'E-Mail-Adresse, die bei der Anmeldung zur Bestätigung des Kontos eingegeben wurde.';
+$string['privacy:metadata:signup:name'] = 'Name, der bei der Anmeldung für das Konto eingegeben wurde.';
 $string['privacy:metadata:signup:taxdata'] = 'In der Anmeldung eingegebene Steuerdaten (Steueridentifikationsnummer, Geburtsdatum), verschlüsselt gespeichert.';
 $string['privacy:metadata:signup:termsip'] = 'IP-Adresse, von der aus in der Anmeldung zugestimmt wurde.';
 $string['privacy:metadata:signup:termsversion'] = 'Version der Anbieterbedingungen, der in der Anmeldung zugestimmt wurde.';
@@ -317,6 +319,30 @@ $string['requirement_personal'] = 'Ihre persönlichen Angaben (Name, Geburtsdatu
 $string['requirement_persons'] = 'Personen im Unternehmen (Vertretung, Geschäftsführung, Eigentümer)';
 $string['requirement_terms'] = 'Stripe-Bedingungen akzeptieren';
 $string['settings'] = 'Einstellungen';
+$string['signup_account_existing'] = 'Diese E-Mail-Adresse oder dieses Login gehört bereits zu einem Konto. Melden Sie sich mit diesem Konto an, um fortzufahren; Ihre bisherigen Eingaben bleiben erhalten.';
+$string['signup_account_failed'] = 'Das Konto konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.';
+$string['signup_account_intro'] = 'Ihre Eingaben sind in einem vorläufigen Konto gespeichert. Bestätigen Sie es jetzt, damit es Ihr Konto wird und Sie später wieder darauf zugreifen können.';
+$string['signup_account_link_desc'] = 'Melden Sie sich bei einem dieser Dienste an. Name und E-Mail-Adresse werden von dort übernommen.';
+$string['signup_account_link_heading'] = 'Mit einem bestehenden Login bestätigen';
+$string['signup_account_link_invalid'] = 'Dieser Bestätigungslink ist nicht mehr gültig. Bitte senden Sie einen neuen.';
+$string['signup_account_link_noemail'] = 'Der Dienst hat keine E-Mail-Adresse übermittelt. Bitte nutzen Sie die Bestätigung per E-Mail.';
+$string['signup_account_mail_body'] = 'Hallo {$a->firstname},
+
+bitte bestätigen Sie Ihre E-Mail-Adresse für Ihre Anmeldung als Anbieter auf {$a->sitename}:
+
+{$a->link}
+
+Der Link ist {$a->hours} Stunden gültig. Wenn Sie diese Anmeldung nicht begonnen haben, können Sie diese E-Mail ignorieren.';
+$string['signup_account_mail_desc'] = 'Wir senden einen Link an Ihre E-Mail-Adresse. Wenn Sie ihn öffnen, ist Ihr Konto bestätigt. Mit einer zweiten E-Mail können Sie ein Kennwort festlegen.';
+$string['signup_account_mail_heading'] = 'Per E-Mail bestätigen';
+$string['signup_account_mail_heading_or'] = 'Oder per E-Mail bestätigen';
+$string['signup_account_mail_subject'] = '{$a->sitename}: E-Mail-Adresse bestätigen';
+$string['signup_account_notemporary'] = 'Eine Anmeldung ohne Login ist auf dieser Website nicht verfügbar.';
+$string['signup_account_pending'] = 'Wir haben einen Link an <strong>{$a->email}</strong> gesendet. Öffnen Sie ihn, um fortzufahren; er ist {$a->hours} Stunden gültig. Um eine andere Adresse zu verwenden oder die E-Mail erneut zu senden, füllen Sie das Formular unten aus.';
+$string['signup_account_send'] = 'Bestätigungslink senden';
+$string['signup_account_sent'] = 'Wir haben einen Bestätigungslink an {$a} gesendet.';
+$string['signup_account_verified'] = 'Ihr Konto ist bestätigt.';
+$string['signup_account_wait'] = 'Vor Kurzem wurde ein Bestätigungslink an {$a} gesendet. Bitte sehen Sie in Ihrem Posteingang nach und warten Sie eine Minute, bevor Sie ihn erneut senden.';
 $string['signup_cycle_monthly'] = 'monatliche Zahlung';
 $string['signup_cycle_yearly'] = 'jährliche Zahlung';
 $string['signup_plan_choose'] = '{$a} wählen';
@@ -326,6 +352,7 @@ $string['signup_plan_cycle_monthly'] = 'Monatlich';
 $string['signup_plan_cycle_yearly'] = 'Jährlich';
 $string['signup_plan_free'] = 'Buchungen ohne Online-Zahlung sind kostenlos.';
 $string['signup_plan_intro'] = 'Starte gratis und wechsle den Tarif, wann du willst. Pro und Premium kannst du {$a} Tage ohne Zahlungsdaten testen.';
+$string['signup_plan_login'] = 'Ich habe bereits ein Konto';
 $string['signup_plan_permonth'] = 'pro Monat';
 $string['signup_plan_permonth_yearly'] = 'pro Monat, jährlich abgerechnet';
 $string['signup_plan_vatnote'] = 'Alle Preise exkl. USt. Die Gebühr pro Online-Zahlung gilt für Zahlungen über Stripe Express und enthält die Zahlungsabwicklung. Zahlung vor Ort und Überweisung sind in jedem Tarif kostenlos.';

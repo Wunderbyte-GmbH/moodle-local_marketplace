@@ -20,13 +20,16 @@
     Plan step of the provider signup: monthly / yearly switch and one card per plan.
 
     Context variables required for this template:
+    * action, sesskey, cycle - Address, session key and billing cycle the choice of a plan is submitted with.
+    * loginurl - Address of the login for visitors who already have an account; empty for a logged-in account.
     * intro - Text above the cards.
     * cycles - The billing cycles: label, active, url.
     * plans - The plans: shortname, name, tagline, price, period, fee, isfree, features (text), ischosen,
-      chooselabel, chooseurl.
+      chooselabel.
 
     Example context (json):
     {
+        "action": "#", "sesskey": "abc", "cycle": "monthly", "loginurl": "#",
         "intro": "Start for free and change your plan whenever you like.",
         "cycles": [
             {"label": "Monthly", "active": true, "url": "#"},
@@ -36,7 +39,7 @@
             {"shortname": "pro", "name": "Pro", "tagline": "For providers with regular bookings", "price": "29 €",
              "period": "per month", "fee": "4 % + 0.30 € per online payment", "isfree": false,
              "features": [{"text": "Everything in Free"}, {"text": "5 staff accounts"}], "ischosen": true,
-             "chooselabel": "Choose Pro", "chooseurl": "#"}
+             "chooselabel": "Choose Pro"}
         ]
     }
 }}
@@ -51,7 +54,10 @@
             {{/cycles}}
         </div>
     </div>
-    <div class="row g-3">
+    <form method="post" action="{{action}}" class="row g-3" data-region="local_marketplace-choose-plan">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="choose" value="1">
+        <input type="hidden" name="cycle" value="{{cycle}}">
         {{#plans}}
         <div class="col-12 col-md-4">
             <div class="card h-100 local_marketplace-signup-plancard {{#ischosen}}border-primary{{/ischosen}}" data-plan="{{shortname}}">
@@ -70,12 +76,15 @@
                     </ul>
                     <div class="mt-auto">
                         {{#ischosen}}<p class="small text-primary mb-2">{{#str}}signup_plan_chosen, local_marketplace{{/str}}</p>{{/ischosen}}
-                        <a href="{{chooseurl}}" class="btn btn-primary w-100" data-action="local_marketplace-choose-plan">{{chooselabel}}</a>
+                        <button type="submit" name="plan" value="{{shortname}}" class="btn btn-primary w-100" data-action="local_marketplace-choose-plan">{{chooselabel}}</button>
                     </div>
                 </div>
             </div>
         </div>
         {{/plans}}
-    </div>
+    </form>
+    {{#loginurl}}
+    <p class="mt-4 mb-0"><a href="{{loginurl}}" data-action="local_marketplace-signup-login">{{#str}}signup_plan_login, local_marketplace{{/str}}</a></p>
+    {{/loginurl}}
     <p class="small text-muted mt-4">{{#str}}signup_plan_vatnote, local_marketplace{{/str}}</p>
 </div>

@@ -277,6 +277,8 @@ $string['privacy:metadata:settlemententry'] = 'Money movements of the provider s
 $string['privacy:metadata:settlemententry:usermodified'] = 'Person who recorded a manual correction. Automatic entries store no person.';
 $string['privacy:metadata:signup'] = 'Drafts of the provider signup.';
 $string['privacy:metadata:signup:businessdata'] = 'Business data entered in the signup (names, address, VAT details).';
+$string['privacy:metadata:signup:email'] = 'Email address entered in the signup to verify the account.';
+$string['privacy:metadata:signup:name'] = 'Name entered in the signup for the account.';
 $string['privacy:metadata:signup:taxdata'] = 'Tax data entered in the signup (tax identification number, date of birth), stored encrypted.';
 $string['privacy:metadata:signup:termsip'] = 'IP address from which the terms were accepted in the signup.';
 $string['privacy:metadata:signup:termsversion'] = 'Version of the provider terms accepted in the signup.';
@@ -317,6 +319,30 @@ $string['requirement_personal'] = 'Your personal details (name, date of birth, a
 $string['requirement_persons'] = 'People in your company (representative, directors, owners)';
 $string['requirement_terms'] = 'Accept the Stripe terms';
 $string['settings'] = 'Settings';
+$string['signup_account_existing'] = 'This email address or login already belongs to an account. Log in to that account to continue; what you have entered so far is kept.';
+$string['signup_account_failed'] = 'The account could not be verified. Please try again.';
+$string['signup_account_intro'] = 'Your entries are saved in a temporary account. Verify it now, so that it becomes your account and you can come back to it.';
+$string['signup_account_link_desc'] = 'Sign in with one of these services. Name and email address are taken from there.';
+$string['signup_account_link_heading'] = 'Verify with an existing login';
+$string['signup_account_link_invalid'] = 'This confirmation link is not valid any more. Please send a new one.';
+$string['signup_account_link_noemail'] = 'The service did not provide an email address. Please use the confirmation by email.';
+$string['signup_account_mail_body'] = 'Hello {$a->firstname},
+
+please confirm your email address for your provider signup at {$a->sitename}:
+
+{$a->link}
+
+The link is valid for {$a->hours} hours. If you did not start this signup, you can ignore this mail.';
+$string['signup_account_mail_desc'] = 'We send a link to your email address. Opening it verifies your account. A second mail lets you set a password.';
+$string['signup_account_mail_heading'] = 'Verify by email';
+$string['signup_account_mail_heading_or'] = 'Or verify by email';
+$string['signup_account_mail_subject'] = '{$a->sitename}: confirm your email address';
+$string['signup_account_notemporary'] = 'A signup without login is not available on this site.';
+$string['signup_account_pending'] = 'We sent a link to <strong>{$a->email}</strong>. Open it to continue; it is valid for {$a->hours} hours. To use another address or to send the mail again, fill in the form below.';
+$string['signup_account_send'] = 'Send confirmation link';
+$string['signup_account_sent'] = 'We sent a confirmation link to {$a}.';
+$string['signup_account_verified'] = 'Your account is verified.';
+$string['signup_account_wait'] = 'A confirmation link was sent to {$a} a moment ago. Please check your inbox, and wait a minute before sending it again.';
 $string['signup_cycle_monthly'] = 'billed monthly';
 $string['signup_cycle_yearly'] = 'billed yearly';
 $string['signup_plan_choose'] = 'Choose {$a}';
@@ -326,6 +352,7 @@ $string['signup_plan_cycle_monthly'] = 'Monthly';
 $string['signup_plan_cycle_yearly'] = 'Yearly';
 $string['signup_plan_free'] = 'Bookings without online payment are free.';
 $string['signup_plan_intro'] = 'Start for free and change your plan whenever you like. Pro and Premium can be tried for {$a} days without payment details.';
+$string['signup_plan_login'] = 'I already have an account';
 $string['signup_plan_permonth'] = 'per month';
 $string['signup_plan_permonth_yearly'] = 'per month, billed yearly';
 $string['signup_plan_vatnote'] = 'All prices excl. VAT. The fee per online payment applies to payments through Stripe Express and includes the payment processing. Payment on site and bank transfer are free in every plan.';

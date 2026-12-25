@@ -26,6 +26,10 @@ defined('MOODLE_INTERNAL') || die();
 
 $observers = [
     [
+        'eventname' => '\core\event\user_deleted',
+        'callback' => '\local_marketplace\observer::user_deleted',
+    ],
+    [
         'eventname' => '\local_stripeconnect\event\connected_account_updated',
         'callback' => '\local_marketplace\observer::connected_account_updated',
     ],

@@ -53,6 +53,12 @@ class draft extends persistent {
     /** @var string[] All ways to start a paid plan. */
     public const MODES = [self::MODE_TRIAL, self::MODE_SUBSCRIBE];
 
+    /** @var int Seconds the link of the confirmation mail is valid. */
+    public const EMAIL_TOKEN_TTL = 2 * HOURSECS;
+
+    /** @var int Seconds before the confirmation mail may be sent again to the same address. */
+    public const EMAIL_RESEND_WAIT = MINSECS;
+
     /**
      * Properties of the draft.
      *
@@ -72,6 +78,11 @@ class draft extends persistent {
             'termsaccepted' => ['type' => PARAM_INT, 'default' => 0],
             'termsip' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
             'providerid' => ['type' => PARAM_INT, 'default' => null, 'null' => NULL_ALLOWED],
+            'firstname' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
+            'lastname' => ['type' => PARAM_TEXT, 'default' => null, 'null' => NULL_ALLOWED],
+            'email' => ['type' => PARAM_RAW_TRIMMED, 'default' => null, 'null' => NULL_ALLOWED],
+            'emailtoken' => ['type' => PARAM_ALPHANUM, 'default' => null, 'null' => NULL_ALLOWED],
+            'emailtokentime' => ['type' => PARAM_INT, 'default' => 0],
         ];
     }
 
@@ -227,6 +238,75 @@ class draft extends persistent {
         $this->raw_set('termsaccepted', $now ?? time());
         $this->raw_set('termsip', getremoteaddr(null) ?: null);
         return $this;
+    }
+
+    /**
+     * Stores name and email address the person wants for the account; they are written to the account once the
+     * address is confirmed. A token given before is void.
+     *
+     * @param string $firstname
+     * @param string $lastname
+     * @param string $email
+     * @return self
+     */
+    public function set_contact(string $firstname, string $lastname, string $email): self {
+        $this->raw_set('firstname', trim($firstname));
+        $this->raw_set('lastname', trim($lastname));
+        $this->raw_set('email', trim($email));
+        return $this->clear_email_token();
+    }
+
+    /**
+     * Creates the secret of the confirmation link. Only its hash is stored.
+     *
+     * @param int|null $now
+     * @return string The secret for the link.
+     */
+    public function new_email_token(?int $now = null): string {
+        $token = random_string(40);
+        $this->raw_set('emailtoken', hash('sha256', $token));
+        $this->raw_set('emailtokentime', $now ?? time());
+        return $token;
+    }
+
+    /**
+     * Makes the confirmation link void.
+     *
+     * @return self
+     */
+    public function clear_email_token(): self {
+        $this->raw_set('emailtoken', null);
+        $this->raw_set('emailtokentime', 0);
+        return $this;
+    }
+
+    /**
+     * Whether a confirmation link was sent that is still valid.
+     *
+     * @param int|null $now
+     * @return bool
+     */
+    public function has_pending_email(?int $now = null): bool {
+        return (string)$this->raw_get('emailtoken') !== ''
+            && (int)$this->raw_get('emailtokentime') + self::EMAIL_TOKEN_TTL > ($now ?? time());
+    }
+
+    /**
+     * Unfinished draft a confirmation link belongs to, or null when the link is unknown or too old.
+     *
+     * @param string $token Secret from the link.
+     * @param int|null $now
+     * @return self|null
+     */
+    public static function get_by_email_token(string $token, ?int $now = null): ?self {
+        if ($token === '') {
+            return null;
+        }
+        $draft = self::get_record(['emailtoken' => hash('sha256', $token)]) ?: null;
+        if (!$draft || $draft->is_finished() || !$draft->has_pending_email($now)) {
+            return null;
+        }
+        return $draft;
     }
 
     /**

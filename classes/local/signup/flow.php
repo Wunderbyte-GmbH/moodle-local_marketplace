@@ -28,6 +28,9 @@ use stdClass;
  * so the pages, a reload, the confirmation mail and the assistant that guides through the signup all read the same
  * answer from {@see self::status()}.
  *
+ * Nobody has to log in to start: choosing a plan creates a temporary account ({@see account}), which holds the draft.
+ * The account is verified in its own step before the terms (#2990).
+ *
  * @package    local_marketplace
  * @copyright  2026 Wunderbyte GmbH
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -36,7 +39,7 @@ final class flow {
     /** @var string Step: choose the plan (public). */
     public const STEP_PLAN = 'plan';
 
-    /** @var string Step: account, by registration or login. */
+    /** @var string Step: verify the account, by a linked login or a link sent by mail. */
     public const STEP_ACCOUNT = 'account';
 
     /** @var string Step: business data, or skip. */
@@ -53,12 +56,12 @@ final class flow {
 
     /** @var string[] All steps in their order. */
     public const STEPS = [
-        self::STEP_PLAN, self::STEP_ACCOUNT, self::STEP_BUSINESS, self::STEP_TERMS,
+        self::STEP_PLAN, self::STEP_BUSINESS, self::STEP_ACCOUNT, self::STEP_TERMS,
         self::STEP_SUBSCRIPTION, self::STEP_READY,
     ];
 
-    /** @var string[] Steps a visitor without an account may open. */
-    public const PUBLIC_STEPS = [self::STEP_PLAN, self::STEP_ACCOUNT];
+    /** @var string[] Steps a visitor without any account may open. */
+    public const PUBLIC_STEPS = [self::STEP_PLAN];
 
     /** @var string State of a step: done. */
     public const STATE_DONE = 'done';
@@ -72,9 +75,9 @@ final class flow {
     /**
      * Constructor.
      *
-     * @param draft|null $draft Draft of the visitor, null before login or before a plan is chosen.
-     * @param plan|null $plan Chosen plan: the one of the draft, or the one travelling in the address before login.
-     * @param bool $hasaccount Whether the visitor is logged in with a real account.
+     * @param draft|null $draft Draft of the visitor, null before a plan is chosen.
+     * @param plan|null $plan Plan of the draft; without a draft the plan named in the address, which is only shown.
+     * @param bool $hasaccount Whether the visitor is logged in with a permanent, verified account.
      * @param string $cycle Billing cycle travelling with the plan.
      */
     public function __construct(
@@ -82,7 +85,7 @@ final class flow {
         private readonly ?draft $draft,
         /** @var plan|null Chosen plan. */
         private readonly ?plan $plan,
-        /** @var bool Whether the visitor has an account. */
+        /** @var bool Whether the visitor has a permanent account. */
         private readonly bool $hasaccount,
         /** @var string Billing cycle. */
         private readonly string $cycle = draft::CYCLE_MONTHLY
@@ -90,7 +93,19 @@ final class flow {
     }
 
     /**
-     * Whether a user is logged in with a real account: no guest and no temporary guest-checkout account.
+     * Whether a user is logged in with any account of their own, temporary or permanent: such a user can hold a draft.
+     *
+     * @param stdClass|null $user The current user if null.
+     * @return bool
+     */
+    public static function has_user(?stdClass $user = null): bool {
+        global $USER;
+        $user ??= $USER;
+        return !empty($user->id) && !isguestuser($user);
+    }
+
+    /**
+     * Whether a user is logged in with a permanent account: no guest and no temporary account.
      *
      * @param stdClass|null $user The current user if null.
      * @return bool
@@ -98,8 +113,11 @@ final class flow {
     public static function has_account(?stdClass $user = null): bool {
         global $USER;
         $user ??= $USER;
-        if (empty($user->id) || isguestuser($user)) {
+        if (!self::has_user($user)) {
             return false;
+        }
+        if (account::can_create_temporary()) {
+            return !account::is_temporary((int)$user->id);
         }
         return strpos((string)($user->username ?? ''), 'guest_checkout_') !== 0;
     }
@@ -107,27 +125,39 @@ final class flow {
     /**
      * Flow of the current visitor.
      *
-     * With an account, the plan named in the address is written to the draft (created if needed), so the choice
-     * made before login survives it. Without an account the plan only travels in the address.
+     * A plan is chosen by a submitted choice ($choose). For a visitor without an account the choice creates a
+     * temporary account that holds the draft. A permanent account also takes the plan named in the address, so a
+     * choice made before login survives it, and takes over a draft handed over to it ({@see account::take_over()}).
      *
      * @param string $planshortname Plan named in the address, empty if none.
      * @param string $cycle Billing cycle named in the address, empty if none.
+     * @param bool $choose Whether the plan was chosen by a submitted choice.
      * @return self
      */
-    public static function for_current_user(string $planshortname = '', string $cycle = ''): self {
+    public static function for_current_user(string $planshortname = '', string $cycle = '', bool $choose = false): self {
         global $USER;
         $named = $planshortname !== '' ? plan::get_by_shortname($planshortname) : null;
         if ($named && !$named->get('visible')) {
             $named = null;
         }
-        if (!self::has_account()) {
-            return new self(null, $named, false, draft::clean_cycle($cycle));
+        if (!self::has_user()) {
+            if (!$choose || !$named || !account::can_create_temporary()) {
+                return new self(null, $named, false, draft::clean_cycle($cycle));
+            }
+            account::create_temporary();
+        }
+        $hasaccount = self::has_account();
+        if ($hasaccount) {
+            account::take_over((int)$USER->id);
         }
         $draft = draft::get_for_user((int)$USER->id);
-        if ($named && (!$draft || !$draft->is_finished())) {
+        if ($named && ($choose || $hasaccount) && (!$draft || !$draft->is_finished())) {
             $draft = draft::start((int)$USER->id, $named, $cycle !== '' ? $cycle : ($draft ? $draft->get('billingcycle') : ''));
         }
-        return new self($draft, $draft ? $draft->get_plan() : null, true, $draft ? $draft->get('billingcycle') : '');
+        if (!$draft) {
+            return new self(null, $named, $hasaccount, draft::clean_cycle($cycle));
+        }
+        return new self($draft, $draft->get_plan(), $hasaccount, $draft->get('billingcycle'));
     }
 
     /**
@@ -178,7 +208,8 @@ final class flow {
     public function is_done(string $step): bool {
         switch ($step) {
             case self::STEP_PLAN:
-                return $this->plan !== null;
+                // A plan named in the address is only shown; it is chosen once the draft exists.
+                return $this->draft !== null && $this->plan !== null;
             case self::STEP_ACCOUNT:
                 return $this->hasaccount;
             case self::STEP_BUSINESS:
@@ -242,13 +273,13 @@ final class flow {
 
     /**
      * The step to show for a request: the requested one if it may be opened, otherwise the step to do next. The
-     * account step is skipped for a visitor who has an account.
+     * account step is skipped for a visitor whose account is verified.
      *
      * @param string $requested Step named in the address, empty if none.
      * @return string
      */
     public function resolve(string $requested): string {
-        // With an account there is nothing to do on the account step.
+        // With a verified account there is nothing to do on the account step.
         if ($requested === self::STEP_ACCOUNT && $this->hasaccount) {
             return $this->current();
         }
@@ -280,14 +311,14 @@ final class flow {
     }
 
     /**
-     * Address of a step. Before login the plan and the billing cycle travel in it.
+     * Address of a step. Before a plan is chosen, the plan and the billing cycle named in the address travel in it.
      *
      * @param string $step
      * @return moodle_url
      */
     public function url(string $step): moodle_url {
         $params = ['step' => $step];
-        if (!$this->hasaccount && $this->plan !== null) {
+        if ($this->draft === null && $this->plan !== null) {
             $params['plan'] = $this->plan->get('shortname');
             $params['cycle'] = $this->get_cycle();
         }

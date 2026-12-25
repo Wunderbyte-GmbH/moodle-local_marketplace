@@ -130,6 +130,11 @@
         <FIELD NAME="termsaccepted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the terms were accepted"/>
         <FIELD NAME="termsip" TYPE="char" LENGTH="45" NOTNULL="false" SEQUENCE="false" COMMENT="IP address of the acceptance"/>
         <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Provider created from the draft"/>
+        <FIELD NAME="firstname" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="First name for the account, until the address is confirmed"/>
+        <FIELD NAME="lastname" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Last name for the account, until the address is confirmed"/>
+        <FIELD NAME="email" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Email address to confirm"/>
+        <FIELD NAME="emailtoken" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Hash of the secret in the confirmation link"/>
+        <FIELD NAME="emailtokentime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the confirmation link was sent"/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -140,6 +145,9 @@
         <KEY NAME="planid" TYPE="foreign" FIELDS="planid" REFTABLE="local_marketplace_plan" REFFIELDS="id"/>
         <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="emailtoken" UNIQUE="false" FIELDS="emailtoken"/>
+      </INDEXES>
     </TABLE>
     <TABLE NAME="local_marketplace_provider_taxdata" COMMENT="DAC7 data of a provider; TIN and date of birth encrypted">
       <FIELDS>
