@@ -186,7 +186,15 @@ final class provisioner_test extends \advanced_testcase {
 
         $this->user = $this->getDataGenerator()->create_user();
         $this->setUser($this->user);
+        // Also 'subscribe now' starts with the trial as well: a checkout that is not completed leaves a usable plan.
         $provider = provisioner::provision($this->complete_draft('premium', draft::MODE_SUBSCRIBE));
+        $this->assertSame('premium', plan_service::plan_of($provider)->get('shortname'));
+        $this->assertTrue(plan_service::is_on_trial($provider));
+
+        // A person who had a trial before starts on Free until the first payment.
+        $this->assertTrue(plan_service::user_has_had_trial((int)$this->user->id));
+        draft::get_for_user((int)$this->user->id)->delete();
+        $provider = provisioner::provision($this->complete_draft('pro', draft::MODE_SUBSCRIBE));
         $this->assertSame('free', plan_service::plan_of($provider)->get('shortname'));
         $this->assertFalse(plan_service::is_on_trial($provider));
     }
@@ -297,6 +305,6 @@ final class provisioner_test extends \advanced_testcase {
         $this->assertStringContainsString('Anna Muster', $html);
         $this->assertStringContainsString('Pro', $html);
         $this->assertStringContainsString(get_string('signup_ready_nobusinessdata', 'local_marketplace'), $html);
-        $this->assertStringContainsString('/course/view.php?id=' . $provider->get('courseid'), $html);
+        $this->assertStringContainsString('/local/marketplace/setup.php?courseid=' . $provider->get('courseid'), $html);
     }
 }

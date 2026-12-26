@@ -54,4 +54,13 @@ $capabilities = [
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [],
     ],
+    // Skill of the assistant (local_wizard), which derives this name from the name of the skill (#3005). Everybody holds
+    // it: the skill reports on the signup or provider area of the person asking only.
+    'local/marketplace:skill_marketplace_onboarding_status' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'user' => CAP_ALLOW,
+        ],
+    ],
 ];

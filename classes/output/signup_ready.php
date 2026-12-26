@@ -35,10 +35,13 @@ class signup_ready implements renderable, templatable {
      * Constructor.
      *
      * @param provider $provider The provider created by the signup.
+     * @param moodle_url|null $subscribeurl Address of the checkout of the plan, if it is not paid yet.
      */
     public function __construct(
         /** @var provider The new provider. */
-        private readonly provider $provider
+        private readonly provider $provider,
+        /** @var moodle_url|null Address that takes the provider to the checkout of the plan, if it is not paid yet. */
+        private readonly ?moodle_url $subscribeurl = null
     ) {
     }
 
@@ -60,7 +63,11 @@ class signup_ready implements renderable, templatable {
             'trialend' => $trial
                 ? userdate((int)$this->provider->get('planvaliduntil'), get_string('strftimedate', 'langconfig')) : '',
             'nobusinessdata' => !$this->provider->has_business_data(),
-            'courseurl' => (new moodle_url('/course/view.php', ['id' => $this->provider->get('courseid')]))->out(false),
+            'subscribeurl' => $this->subscribeurl ? $this->subscribeurl->out(false) : '',
+            'courseurl' => (new moodle_url(
+                '/local/marketplace/setup.php',
+                ['courseid' => $this->provider->get('courseid')]
+            ))->out(false),
         ];
     }
 }

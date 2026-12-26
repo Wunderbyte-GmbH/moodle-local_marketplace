@@ -37,6 +37,14 @@ function local_marketplace_extend_navigation_course(navigation_node $navigation,
         return;
     }
     $navigation->add(
+        get_string('setup', 'local_marketplace'),
+        new moodle_url('/local/marketplace/setup.php', ['courseid' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'local_marketplace_setup',
+        new pix_icon('i/checked', '')
+    );
+    $navigation->add(
         get_string('providerdata', 'local_marketplace'),
         new moodle_url('/local/marketplace/provider.php', ['courseid' => $course->id]),
         navigation_node::TYPE_SETTING,
@@ -121,4 +129,25 @@ function local_marketplace_pluginfile($course, $cm, $context, $filearea, $args, 
         return false;
     }
     send_stored_file($file, 0, 0, true, $options);
+}
+
+/**
+ * Fragment: the setup checklist of a provider in its current state, reloaded while the assistant works (#3005).
+ *
+ * @param array $args 'context': context of the provider course, checked by the caller (core_get_fragment).
+ * @return string
+ */
+function local_marketplace_output_fragment_setup_checklist(array $args): string {
+    global $OUTPUT, $USER;
+    $context = $args['context'];
+    $provider = $context instanceof context_course
+        ? \local_marketplace\local\provider::get_by_course((int)$context->instanceid) : null;
+    if (!$provider) {
+        throw new moodle_exception('error:noprovider', 'local_marketplace');
+    }
+    if (!\local_marketplace\local\onboarding_guide::can_manage($provider, (int)$USER->id)) {
+        throw new required_capability_exception($context, 'local/marketplace:manageprovider', 'nopermissions', '');
+    }
+    $state = \core\di::get(\local_marketplace\local\onboarding_service::class)->state($provider);
+    return $OUTPUT->render(new \local_marketplace\output\setup_checklist($provider, $state));
 }

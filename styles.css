@@ -1,0 +1,186 @@
+/* Provider signup wizard and setup checklist (#3001).
+   Colours come from the design tokens of theme_sofabooking where they are set, else from the theme in use. */
+.local_marketplace-signup,
+.local_marketplace-setup,
+.local_marketplace-assistant {
+    --lmp-brand: var(--sb-brand, var(--bs-primary, #0f6cbf));
+    --lmp-brand-soft: var(--sb-brand-soft, #eef3fb);
+    --lmp-ink: var(--sb-ink, #1d2125);
+    --lmp-ink-soft: var(--sb-ink-soft, #5b6470);
+    --lmp-line: var(--sb-line, #dee2e6);
+    --lmp-panel: var(--sb-panel, #fff);
+    --lmp-radius: var(--sb-radius, 0.75rem);
+    --lmp-done: #1a7f4b;
+}
+
+/* Step bar. */
+.local_marketplace-signup-steps ol {
+    row-gap: 0.5rem;
+}
+
+.local_marketplace-signup-step {
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    border: 1px solid var(--lmp-line);
+    border-radius: 999px;
+    background: var(--lmp-panel);
+    color: var(--lmp-ink-soft);
+}
+
+.local_marketplace-signup-step a {
+    color: var(--lmp-ink);
+    border-radius: 999px;
+}
+
+.local_marketplace-signup-step a:hover .local_marketplace-signup-stepname,
+.local_marketplace-signup-step a:focus .local_marketplace-signup-stepname {
+    text-decoration: underline;
+}
+
+.local_marketplace-signup-step .local_marketplace-signup-stepnumber {
+    min-width: 1.75rem;
+    margin-right: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    background-color: var(--lmp-line);
+    color: var(--lmp-ink);
+}
+
+.local_marketplace-signup-step.is-done .local_marketplace-signup-stepnumber {
+    background-color: var(--lmp-done);
+    color: #fff;
+}
+
+.local_marketplace-signup-step.is-current .local_marketplace-signup-stepnumber,
+.local_marketplace-signup-step.is-shown .local_marketplace-signup-stepnumber {
+    background-color: var(--lmp-brand);
+    color: #fff;
+}
+
+.local_marketplace-signup-step.is-shown {
+    border-color: var(--lmp-brand);
+    background: var(--lmp-brand-soft);
+    color: var(--lmp-ink);
+}
+
+/* Cards: plans, summary of the terms, checklist. */
+.local_marketplace-signup .card,
+.local_marketplace-setup .card,
+.local_marketplace-setup .list-group {
+    border-color: var(--lmp-line);
+    border-radius: var(--lmp-radius);
+}
+
+.local_marketplace-setup .list-group {
+    overflow: hidden;
+}
+
+.local_marketplace-signup-plancard {
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.local_marketplace-signup-plancard:hover,
+.local_marketplace-signup-plancard:focus-within {
+    border-color: var(--lmp-brand);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08);
+}
+
+.local_marketplace-signup .local_marketplace-signup-plancard.is-chosen {
+    border-color: var(--lmp-brand);
+    border-width: 2px;
+    background: var(--lmp-brand-soft);
+}
+
+.local_marketplace-signup-plancard [data-field="price"] {
+    color: var(--lmp-ink);
+}
+
+.local_marketplace-signup-plan {
+    border-radius: 999px;
+    padding: 0.4rem 0.75rem;
+}
+
+/* Choices of a step (radio buttons, ticks of the terms) as rows that can be clicked as a whole. */
+.local_marketplace-signup-content .mform .form-check {
+    padding: 0.6rem 0.9rem 0.6rem 2.4rem;
+    border: 1px solid var(--lmp-line);
+    border-radius: calc(var(--lmp-radius) / 2);
+    background: var(--lmp-panel);
+}
+
+.local_marketplace-signup-content .mform .form-check:has(input:checked) {
+    border-color: var(--lmp-brand);
+    background: var(--lmp-brand-soft);
+}
+
+.local_marketplace-signup-content .mform .form-check:focus-within {
+    outline: 2px solid var(--lmp-brand);
+    outline-offset: 2px;
+}
+
+.local_marketplace-signup-content .mform .form-check label {
+    display: block;
+    cursor: pointer;
+}
+
+/* Setup checklist. */
+.local_marketplace-setup .list-group-item {
+    border-color: var(--lmp-line);
+    padding: 1rem 1.25rem;
+}
+
+.local_marketplace-setup .list-group-item[data-done="1"] {
+    background: var(--lmp-brand-soft);
+}
+
+.local_marketplace-setup .list-group-item .btn-outline-secondary {
+    border-color: var(--lmp-ink-soft);
+    color: var(--lmp-ink);
+}
+
+.local_marketplace-setup .list-group-item .btn-outline-secondary:hover,
+.local_marketplace-setup .list-group-item .btn-outline-secondary:focus {
+    background: var(--lmp-ink);
+    color: #fff;
+}
+
+.local_marketplace-setup .local_marketplace-setup-state {
+    background-color: var(--lmp-line);
+    color: var(--lmp-ink);
+}
+
+.local_marketplace-setup .local_marketplace-setup-state.is-done {
+    background-color: var(--lmp-done);
+    color: #fff;
+}
+
+.local_marketplace-assistant > summary {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--lmp-line);
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 575.98px) {
+    /* On a phone only the number of the other steps is shown; the step on screen keeps its name. */
+    .local_marketplace-signup-step:not(.is-shown) .local_marketplace-signup-stepname {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .local_marketplace-signup-step:not(.is-shown) {
+        padding-right: 0.25rem;
+    }
+
+    .local_marketplace-signup-step:not(.is-shown) .local_marketplace-signup-stepnumber {
+        margin-right: 0;
+    }
+
+    .local_marketplace-setup .list-group-item {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+}

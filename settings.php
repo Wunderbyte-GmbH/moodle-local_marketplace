@@ -95,6 +95,16 @@ if ($hassiteconfig) {
         0,
         $accounts
     ));
+    // Accounts whose Stripe gateway runs in subscription mode: the plans are sold through them (#2996).
+    foreach (['subscriptionaccountmonthly', 'subscriptionaccountyearly'] as $name) {
+        $settings->add(new admin_setting_configselect(
+            'local_marketplace/' . $name,
+            get_string($name, 'local_marketplace'),
+            get_string($name . '_desc', 'local_marketplace'),
+            0,
+            $accounts
+        ));
+    }
     // Commission on Express sales until plans exist (#2648, #2647).
     $settings->add(new admin_setting_configtext(
         'local_marketplace/commissionpct',
@@ -162,6 +172,13 @@ if ($hassiteconfig) {
         get_string('signupdraftdays_desc', 'local_marketplace'),
         '30',
         PARAM_INT
+    ));
+    // Section with the chat of local_wizard on the signup pages and the setup checklist (#3005).
+    $settings->add(new admin_setting_configcheckbox(
+        'local_marketplace/onboardingassistant',
+        get_string('onboardingassistant', 'local_marketplace'),
+        get_string('onboardingassistant_desc', 'local_marketplace'),
+        1
     ));
     // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).
     $settings->add(new admin_setting_configtext(

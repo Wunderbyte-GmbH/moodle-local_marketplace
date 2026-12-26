@@ -75,6 +75,9 @@ class provider implements
         $collection->add_database_table('local_marketplace_provider_plan_history', [
             'usermodified' => 'privacy:metadata:planhistory:usermodified',
         ], 'privacy:metadata:planhistory');
+        $collection->add_database_table('local_marketplace_plan_order', [
+            'userid' => 'privacy:metadata:planorder:userid',
+        ], 'privacy:metadata:planorder');
         $collection->add_database_table('local_marketplace_terms_acceptance', [
             'userid' => 'privacy:metadata:termsacceptance:userid',
             'version' => 'privacy:metadata:termsacceptance:version',
@@ -337,6 +340,8 @@ class provider implements
         }
         // The evidence stays with the dispute (legal claim of the platform), only the link to the person goes.
         $DB->set_field('local_marketplace_dispute', 'contestuserid', 0, ['contestuserid' => $userid]);
+        // The order stays with the provider (what was bought and when), only the link to the person goes.
+        $DB->set_field('local_marketplace_plan_order', 'userid', 0, ['userid' => $userid]);
         foreach ($contextlist->get_contextids() as $contextid) {
             $context = \context::instance_by_id($contextid, IGNORE_MISSING);
             if ($context && $context->contextlevel == CONTEXT_USER && (int)$context->instanceid === $userid) {

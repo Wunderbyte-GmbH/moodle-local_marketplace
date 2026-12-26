@@ -93,6 +93,20 @@ final class plan_service {
     }
 
     /**
+     * Moves the end of the provider's current plan period to a later time (a renewal was paid).
+     *
+     * @param provider $provider
+     * @param int $validuntil
+     * @return void
+     */
+    public static function extend(provider $provider, int $validuntil): void {
+        if ($validuntil > (int)$provider->get('planvaliduntil')) {
+            $provider->set('planvaliduntil', $validuntil);
+            $provider->update();
+        }
+    }
+
+    /**
      * Starts the trial of a paid plan: once per provider, without payment, for the length of the setting.
      *
      * @param provider $provider
@@ -122,6 +136,21 @@ final class plan_service {
     public static function has_had_trial(int $providerid): bool {
         global $DB;
         return $DB->record_exists(self::TABLE, ['providerid' => $providerid, 'trial' => 1]);
+    }
+
+    /**
+     * Whether a provider of this contact person ever started a trial. The trial is given once per person, too.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public static function user_has_had_trial(int $userid): bool {
+        global $DB;
+        $sql = "SELECT 1
+                  FROM {" . self::TABLE . "} h
+                  JOIN {" . provider::TABLE . "} p ON p.id = h.providerid
+                 WHERE p.userid = :userid AND h.trial = 1";
+        return $userid > 0 && $DB->record_exists_sql($sql, ['userid' => $userid]);
     }
 
     /**

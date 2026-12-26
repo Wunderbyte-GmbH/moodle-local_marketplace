@@ -53,8 +53,8 @@
             <li class="local_marketplace-signup-step d-flex align-items-center {{#isdone}}is-done{{/isdone}} {{#iscurrent}}is-current{{/iscurrent}} {{#shown}}is-shown{{/shown}}"
                 data-step="{{key}}" {{#shown}}aria-current="step"{{/shown}}>
                 {{#islink}}<a href="{{url}}" class="d-flex align-items-center text-decoration-none">{{/islink}}
-                <span class="badge rounded-pill {{#isdone}}bg-success{{/isdone}}{{^isdone}}{{#iscurrent}}bg-primary{{/iscurrent}}{{^iscurrent}}bg-secondary{{/iscurrent}}{{/isdone}} me-2">{{number}}</span>
-                <span class="{{#shown}}fw-bold{{/shown}}">{{name}}</span>
+                <span class="badge rounded-pill local_marketplace-signup-stepnumber">{{number}}</span>
+                <span class="local_marketplace-signup-stepname {{#shown}}fw-bold{{/shown}}">{{name}}</span>
                 <span class="visually-hidden"> ({{statetext}})</span>
                 {{#islink}}</a>{{/islink}}
             </li>
