@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_marketplace';
-$plugin->version   = 2026122600;
+$plugin->version   = 2026122601;
 $plugin->release   = '0.1.0';
 $plugin->requires  = 2026100500; // Moodle 5.3.
 $plugin->maturity  = MATURITY_ALPHA;
@@ -34,5 +34,5 @@ $plugin->supported = [503, 503];
 $plugin->dependencies = [
     'local_shopping_cart' => 2026122202,
     'local_stripeconnect' => 2026122200,
-    'mod_booking' => 2026122200,
+    'mod_booking' => 2026122600,
 ];
