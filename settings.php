@@ -141,6 +141,20 @@ if ($hassiteconfig) {
         '30',
         PARAM_INT
     ));
+    // The provider area of a signup: a copy of this course, created in this category (#2994).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/templatecourseid',
+        get_string('templatecourseid', 'local_marketplace'),
+        get_string('templatecourseid_desc', 'local_marketplace'),
+        '',
+        PARAM_INT
+    ));
+    $settings->add(new admin_settings_coursecat_select(
+        'local_marketplace/providercategoryid',
+        get_string('providercategoryid', 'local_marketplace'),
+        get_string('providercategoryid_desc', 'local_marketplace'),
+        1
+    ));
     // Signup drafts nobody touched for this long are deleted (#2988).
     $settings->add(new admin_setting_configtext(
         'local_marketplace/signupdraftdays',

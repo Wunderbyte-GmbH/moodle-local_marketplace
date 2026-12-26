@@ -33,10 +33,12 @@ use local_marketplace\local\provider_terms;
 use local_marketplace\local\signup\account;
 use local_marketplace\local\signup\draft;
 use local_marketplace\local\signup\flow;
+use local_marketplace\local\signup\provisioner;
 use local_marketplace\output\signup_account;
 use local_marketplace\output\signup_business;
 use local_marketplace\output\signup_layout;
 use local_marketplace\output\signup_plan;
+use local_marketplace\output\signup_ready;
 use local_marketplace\output\signup_terms;
 
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- The first steps are public; later steps are guarded below.
@@ -186,8 +188,19 @@ if ($step === flow::STEP_PLAN) {
         redirect($flow->url($flow->next($step) ?? $step));
     }
     $content = $OUTPUT->render(new signup_terms($flow->get_plan(), $form->render()));
+} else if ($step === flow::STEP_READY && $draft) {
+    // Every step before is done: create the provider area. A reload finds it and creates nothing new.
+    try {
+        \core_php_time_limit::raise(300);
+        $content = $OUTPUT->render(new signup_ready(provisioner::provision($draft)));
+    } catch (Throwable $e) {
+        debugging('Provider signup failed: ' . $e->getMessage(), DEBUG_DEVELOPER, $e->getTrace());
+        $retry = get_string('signup_ready_retry', 'local_marketplace');
+        $content = $OUTPUT->notification(get_string('signup_ready_failed', 'local_marketplace'), 'error', false)
+            . html_writer::link($flow->url($step), $retry, ['class' => 'btn btn-primary']);
+    }
 } else {
-    // The content of the other steps comes with their own tasks (#2994 to #2997); until then the frame alone is shown.
+    // The content of the other steps comes with their own tasks (#2996, #2997); until then the frame alone is shown.
     $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
 }
 

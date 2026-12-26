@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/signup_ready
+
+    Last step of the provider signup: the provider area is ready.
+
+    Context variables required for this template:
+    * name - Name of the provider.
+    * planname - Name of the plan the provider is on.
+    * trial - Whether a trial is running.
+    * trialend - Last day of the trial.
+    * nobusinessdata - Whether the business details were skipped.
+    * courseurl - Address of the provider area.
+
+    Example context (json):
+    {
+        "name": "Yoga am Hof",
+        "planname": "Pro",
+        "trial": true,
+        "trialend": "24 January 2027",
+        "nobusinessdata": true,
+        "courseurl": "#"
+    }
+}}
+<div class="local_marketplace-signup-ready" data-region="local_marketplace-signup-ready">
+    <div class="alert alert-success" role="status">
+        <h3 class="h5">{{#str}}signup_ready_heading, local_marketplace{{/str}}</h3>
+        <p class="mb-0">{{#str}}signup_ready_text, local_marketplace, {{name}}{{/str}}</p>
+    </div>
+    <ul>
+        {{#trial}}<li>{{#str}}signup_ready_trial, local_marketplace, {"plan": {{#quote}}{{planname}}{{/quote}}, "date": {{#quote}}{{trialend}}{{/quote}}}{{/str}}</li>{{/trial}}
+        {{^trial}}<li>{{#str}}signup_ready_plan, local_marketplace, {{planname}}{{/str}}</li>{{/trial}}
+        {{#nobusinessdata}}<li>{{#str}}signup_ready_nobusinessdata, local_marketplace{{/str}}</li>{{/nobusinessdata}}
+        <li>{{#str}}signup_ready_next, local_marketplace{{/str}}</li>
+    </ul>
+    <a href="{{courseurl}}" class="btn btn-primary" data-action="local_marketplace-signup-open-area">{{#str}}signup_ready_open, local_marketplace{{/str}}</a>
+</div>

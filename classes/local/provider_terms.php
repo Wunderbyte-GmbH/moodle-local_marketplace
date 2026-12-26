@@ -80,18 +80,32 @@ final class provider_terms {
         if ($current === '') {
             throw new \moodle_exception('error:noterms', 'local_marketplace');
         }
-        global $DB, $USER;
-        $now = time();
+        global $USER;
+        self::record($provider, (int)($USER->id ?? 0), $current, time(), getremoteaddr(null) ?: null);
+    }
+
+    /**
+     * Writes an acceptance to the provider and to the acceptance history. Used for an acceptance given now, and for
+     * the one given in the signup before the provider existed (#2994).
+     *
+     * @param provider $provider
+     * @param int $userid Who accepted.
+     * @param string $version Version accepted.
+     * @param int $time When.
+     * @param string|null $ip From which IP address.
+     */
+    public static function record(provider $provider, int $userid, string $version, int $time, ?string $ip): void {
+        global $DB;
         $transaction = $DB->start_delegated_transaction();
-        $provider->set('termsversion', $current);
-        $provider->set('termsaccepted', $now);
+        $provider->set('termsversion', $version);
+        $provider->set('termsaccepted', $time);
         $provider->update();
         $DB->insert_record(self::TABLE, (object)[
             'providerid' => (int)$provider->get('id'),
-            'userid' => (int)($USER->id ?? 0),
-            'version' => $current,
-            'ip' => getremoteaddr(null) ?: null,
-            'timecreated' => $now,
+            'userid' => $userid,
+            'version' => $version,
+            'ip' => $ip ?: null,
+            'timecreated' => $time,
         ]);
         $transaction->allow_commit();
         terms_accepted::create_from_provider($provider)->trigger();
