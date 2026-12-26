@@ -64,7 +64,10 @@ class signup_ready implements renderable, templatable {
                 ? userdate((int)$this->provider->get('planvaliduntil'), get_string('strftimedate', 'langconfig')) : '',
             'nobusinessdata' => !$this->provider->has_business_data(),
             'subscribeurl' => $this->subscribeurl ? $this->subscribeurl->out(false) : '',
-            'courseurl' => (new moodle_url('/course/view.php', ['id' => $this->provider->get('courseid')]))->out(false),
+            'courseurl' => (new moodle_url(
+                '/local/marketplace/setup.php',
+                ['courseid' => $this->provider->get('courseid')]
+            ))->out(false),
         ];
     }
 }

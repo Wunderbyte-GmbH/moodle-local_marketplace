@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/setup_checklist
+
+    Setup checklist of a provider (#2998).
+
+    Example context (json):
+    {
+        "name": "Yoga am Hof",
+        "cansell": false,
+        "hasreasons": true,
+        "reasons": ["not active"],
+        "items": [
+            {"key": "business", "done": true, "optional": false, "title": "Business details", "text": "Who sells.", "info": "", "url": "#", "action": "Edit"},
+            {"key": "team", "done": false, "optional": true, "title": "Team", "text": "Add people.", "info": "1 person", "url": "#", "action": "Add people"}
+        ],
+        "planname": "Pro",
+        "trial": true,
+        "trialdaysleft": 12,
+        "hassubscribe": true,
+        "subscribe": [{"url": "#", "label": "Subscribe monthly"}],
+        "courseurl": "#"
+    }
+}}
+<div class="local_marketplace-setup" data-region="local_marketplace-setup">
+    <h3 class="h4">
+        {{name}}
+        {{#cansell}}<span class="badge bg-success text-white ms-2" data-region="local_marketplace-setup-badge">{{#str}}setup_badge_ready, local_marketplace{{/str}}</span>{{/cansell}}
+        {{^cansell}}<span class="badge bg-warning text-dark ms-2" data-region="local_marketplace-setup-badge">{{#str}}setup_badge_notready, local_marketplace{{/str}}</span>{{/cansell}}
+    </h3>
+    {{#hasreasons}}
+    <p class="text-muted">{{#str}}setup_reasons, local_marketplace{{/str}}</p>
+    <ul class="text-muted">
+        {{#reasons}}<li>{{.}}</li>{{/reasons}}
+    </ul>
+    {{/hasreasons}}
+
+    <ul class="list-group mb-4">
+        {{#items}}
+        <li class="list-group-item d-flex justify-content-between align-items-start" data-item="{{key}}" data-done="{{#done}}1{{/done}}{{^done}}0{{/done}}">
+            <div class="me-3">
+                <div class="fw-bold">
+                    {{#done}}<span class="badge bg-success text-white me-1">{{#str}}setup_state_done, local_marketplace{{/str}}</span>{{/done}}
+                    {{^done}}<span class="badge bg-secondary text-white me-1">{{#optional}}{{#str}}setup_state_optional, local_marketplace{{/str}}{{/optional}}{{^optional}}{{#str}}setup_state_todo, local_marketplace{{/str}}{{/optional}}</span>{{/done}}
+                    {{title}}
+                </div>
+                <div>{{text}}</div>
+                {{#info}}<div class="small text-muted">{{info}}</div>{{/info}}
+            </div>
+            <a href="{{url}}" class="btn btn-sm {{#done}}btn-outline-secondary{{/done}}{{^done}}btn-primary{{/done}} text-nowrap">{{action}}</a>
+        </li>
+        {{/items}}
+    </ul>
+
+    <div class="card mb-3" data-region="local_marketplace-setup-plan">
+        <div class="card-body">
+            <h4 class="h5 card-title">{{#str}}setup_plan, local_marketplace, {{planname}}{{/str}}</h4>
+            {{#trial}}<p>{{#str}}setup_trial_left, local_marketplace, {{trialdaysleft}}{{/str}}</p>{{/trial}}
+            {{#hassubscribe}}
+            {{^trial}}<p>{{#str}}setup_subscribe_free, local_marketplace{{/str}}</p>{{/trial}}
+            {{#subscribe}}<a href="{{url}}" class="btn btn-secondary me-2 mb-1" data-action="local_marketplace-setup-subscribe">{{label}}</a>{{/subscribe}}
+            <p class="small text-muted mt-2 mb-0">{{#str}}signup_subscription_vatnote, local_marketplace{{/str}}</p>
+            {{/hassubscribe}}
+        </div>
+    </div>
+    <a href="{{courseurl}}" class="btn btn-link ps-0">{{#str}}setup_tocourse, local_marketplace{{/str}}</a>
+</div>

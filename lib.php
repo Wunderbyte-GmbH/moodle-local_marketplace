@@ -37,6 +37,14 @@ function local_marketplace_extend_navigation_course(navigation_node $navigation,
         return;
     }
     $navigation->add(
+        get_string('setup', 'local_marketplace'),
+        new moodle_url('/local/marketplace/setup.php', ['courseid' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'local_marketplace_setup',
+        new pix_icon('i/checked', '')
+    );
+    $navigation->add(
         get_string('providerdata', 'local_marketplace'),
         new moodle_url('/local/marketplace/provider.php', ['courseid' => $course->id]),
         navigation_node::TYPE_SETTING,

@@ -305,6 +305,6 @@ final class provisioner_test extends \advanced_testcase {
         $this->assertStringContainsString('Anna Muster', $html);
         $this->assertStringContainsString('Pro', $html);
         $this->assertStringContainsString(get_string('signup_ready_nobusinessdata', 'local_marketplace'), $html);
-        $this->assertStringContainsString('/course/view.php?id=' . $provider->get('courseid'), $html);
+        $this->assertStringContainsString('/local/marketplace/setup.php?courseid=' . $provider->get('courseid'), $html);
     }
 }
