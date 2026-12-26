@@ -129,6 +129,7 @@
         <FIELD NAME="termsversion" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Version of the provider terms accepted in the wizard"/>
         <FIELD NAME="termsaccepted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the terms were accepted"/>
         <FIELD NAME="termsip" TYPE="char" LENGTH="45" NOTNULL="false" SEQUENCE="false" COMMENT="IP address of the acceptance"/>
+        <FIELD NAME="traderconfirmed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the person confirmed to act as a trader"/>
         <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Provider created from the draft"/>
         <FIELD NAME="firstname" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="First name for the account, until the address is confirmed"/>
         <FIELD NAME="lastname" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false" COMMENT="Last name for the account, until the address is confirmed"/>

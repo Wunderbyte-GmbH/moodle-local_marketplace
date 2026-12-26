@@ -270,6 +270,21 @@ class plan extends persistent {
     }
 
     /**
+     * The part of the online payment fee that is returned pro rata when a booking is refunded, e.g. "3 % + 0,11 EUR"
+     * (#2661). It is stated as a figure, never named after what it is made of.
+     *
+     * @return string
+     */
+    public function get_refunded_fee_text(): string {
+        $fixed = (int)$this->raw_get('planfeefixed');
+        $a = (object)[
+            'pct' => format_float((float)$this->raw_get('planfeepct'), 2, true, true),
+            'fixed' => format_float($fixed / 100, 2),
+        ];
+        return get_string($fixed > 0 ? 'plan_feepart_text' : 'plan_feepart_text_pct', 'local_marketplace', $a);
+    }
+
+    /**
      * Online payment fee as providers see it: plan fee and payment processing in one.
      *
      * @return array{pct: float, fixed: int} Percentage and fixed amount in cents per payment.

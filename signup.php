@@ -27,7 +27,9 @@
 
 use local_marketplace\form\signup_account_form;
 use local_marketplace\form\signup_business_form;
+use local_marketplace\form\signup_terms_form;
 use local_marketplace\local\business_data;
+use local_marketplace\local\provider_terms;
 use local_marketplace\local\signup\account;
 use local_marketplace\local\signup\draft;
 use local_marketplace\local\signup\flow;
@@ -35,6 +37,7 @@ use local_marketplace\output\signup_account;
 use local_marketplace\output\signup_business;
 use local_marketplace\output\signup_layout;
 use local_marketplace\output\signup_plan;
+use local_marketplace\output\signup_terms;
 
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- The first steps are public; later steps are guarded below.
 require_once(__DIR__ . '/../../config.php');
@@ -174,8 +177,17 @@ if ($step === flow::STEP_PLAN) {
         + $draft->get_business_data() + $draft->get_tax_data()
     );
     $content = $OUTPUT->render(new signup_business($form->render()));
+} else if ($step === flow::STEP_TERMS && $draft && $flow->get_plan()) {
+    $version = provider_terms::current_version();
+    $form = new signup_terms_form($flow->url($step)->out(false), ['version' => $version]);
+    if (provider_terms::text() !== '' && $form->get_data()) {
+        // Both ticks are given: the acceptance waits in the draft until the provider area is created.
+        $draft->accept_terms($version)->save();
+        redirect($flow->url($flow->next($step) ?? $step));
+    }
+    $content = $OUTPUT->render(new signup_terms($flow->get_plan(), $form->render()));
 } else {
-    // The content of the other steps comes with their own tasks (#2993 to #2997); until then the frame alone is shown.
+    // The content of the other steps comes with their own tasks (#2994 to #2997); until then the frame alone is shown.
     $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
 }
 
