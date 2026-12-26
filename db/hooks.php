@@ -57,6 +57,10 @@ $callbacks[] = [
     'callback' => [\local_marketplace\hook_callbacks::class, 'option_purchasable'],
 ];
 $callbacks[] = [
+    'hook' => \mod_booking\hook\restrict_options::class,
+    'callback' => [\local_marketplace\hook_callbacks::class, 'restrict_options'],
+];
+$callbacks[] = [
     'hook' => \mod_booking\hook\option_cancel_refund::class,
     'callback' => [\local_marketplace\hook_callbacks::class, 'option_cancel_refund'],
 ];
