@@ -197,6 +197,51 @@ final class provider_service {
     }
 
     /**
+     * What keeps a provider from publishing its offers itself; empty if it can (#2999).
+     *
+     * Only a provider in status draft publishes itself: a suspended or closed provider is in the hands of the
+     * platform, an active one is published already.
+     *
+     * @param provider $provider
+     * @return string[] 'status', 'terms' (current provider terms not accepted), 'offer' (no offer yet).
+     */
+    public static function publish_blockers(provider $provider): array {
+        $blockers = [];
+        if ($provider->get('status') !== provider::STATUS_DRAFT) {
+            $blockers[] = 'status';
+        }
+        if (!provider_terms::is_accepted($provider)) {
+            $blockers[] = 'terms';
+        }
+        if (setup_checklist::offer_count((int)$provider->get('courseid')) < 1) {
+            $blockers[] = 'offer';
+        }
+        return $blockers;
+    }
+
+    /**
+     * The provider publishes its offers: draft becomes active, and its course becomes visible (#2999).
+     *
+     * @param provider $provider
+     * @return provider
+     * @throws \moodle_exception If something keeps the provider from publishing.
+     */
+    public static function publish(provider $provider): provider {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $blockers = self::publish_blockers($provider);
+        if ($blockers !== []) {
+            throw new \moodle_exception('error:publish_' . reset($blockers), 'local_marketplace');
+        }
+        $provider->set('status', provider::STATUS_ACTIVE);
+        $provider->update();
+        // The course of a new provider is hidden until now (#2994).
+        course_change_visibility((int)$provider->get('courseid'), true);
+        \local_marketplace\hook_callbacks::reset_caches();
+        return $provider;
+    }
+
+    /**
      * A cost center not used by another provider, derived from a name.
      *
      * @param string $name

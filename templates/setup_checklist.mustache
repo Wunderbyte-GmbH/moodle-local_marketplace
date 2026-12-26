@@ -34,6 +34,11 @@
         "trialdaysleft": 12,
         "hassubscribe": true,
         "subscribe": [{"url": "#", "label": "Subscribe monthly"}],
+        "isdraft": true,
+        "isactive": false,
+        "canpublish": false,
+        "publishblockers": ["Add an offer first."],
+        "publishurl": "#",
         "courseurl": "#"
     }
 }}
@@ -78,5 +83,19 @@
             {{/hassubscribe}}
         </div>
     </div>
+    {{#isdraft}}
+    <div class="card mb-3" data-region="local_marketplace-setup-publish">
+        <div class="card-body">
+            <h4 class="h5 card-title">{{#str}}setup_publish_heading, local_marketplace{{/str}}</h4>
+            <p>{{#str}}setup_publish_text, local_marketplace{{/str}}</p>
+            {{#canpublish}}<a href="{{publishurl}}" class="btn btn-primary" data-action="local_marketplace-setup-publish">{{#str}}setup_publish, local_marketplace{{/str}}</a>{{/canpublish}}
+            {{^canpublish}}
+            <ul class="text-muted">{{#publishblockers}}<li>{{.}}</li>{{/publishblockers}}</ul>
+            <button type="button" class="btn btn-primary" disabled>{{#str}}setup_publish, local_marketplace{{/str}}</button>
+            {{/canpublish}}
+        </div>
+    </div>
+    {{/isdraft}}
+    {{#isactive}}<p data-region="local_marketplace-setup-published">{{#str}}setup_published, local_marketplace{{/str}}</p>{{/isactive}}
     <a href="{{courseurl}}" class="btn btn-link ps-0">{{#str}}setup_tocourse, local_marketplace{{/str}}</a>
 </div>

@@ -25,6 +25,7 @@
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\provider;
+use local_marketplace\local\provider_service;
 use local_marketplace\local\setup_checklist as checklist;
 use local_marketplace\output\setup_checklist;
 
@@ -59,6 +60,25 @@ if ($action === 'subscribe') {
         redirect($url, get_string('setup_subscribe_failed', 'local_marketplace'), null, \core\output\notification::NOTIFY_ERROR);
     }
     redirect($checkout);
+}
+
+if ($action === 'publish') {
+    if (optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
+        try {
+            provider_service::publish($provider);
+        } catch (moodle_exception $e) {
+            redirect($url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+        }
+        redirect($url, get_string('setup_publish_done', 'local_marketplace'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    echo $OUTPUT->header();
+    echo $OUTPUT->confirm(
+        get_string('setup_publish_confirm', 'local_marketplace'),
+        new moodle_url($url, ['action' => 'publish', 'confirm' => 1]),
+        $url
+    );
+    echo $OUTPUT->footer();
+    exit;
 }
 
 $state = \core\di::get(onboarding_service::class)->state($provider);

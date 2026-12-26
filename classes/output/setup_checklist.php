@@ -20,6 +20,7 @@ use local_marketplace\local\plan;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\plan_service;
 use local_marketplace\local\provider;
+use local_marketplace\local\provider_service;
 use local_marketplace\local\sell_check;
 use local_marketplace\local\setup_checklist as checklist;
 use local_marketplace\local\signup\draft;
@@ -73,6 +74,7 @@ class setup_checklist implements renderable, templatable {
             ];
         }
         $reasons = sell_check::reasons($this->provider);
+        $blockers = provider_service::publish_blockers($this->provider);
         $plan = plan_service::plan_of($this->provider);
         $daysleft = checklist::trial_days_left($this->provider);
         $subscribe = [];
@@ -99,6 +101,17 @@ class setup_checklist implements renderable, templatable {
             'trialdaysleft' => (int)$daysleft,
             'subscribe' => $subscribe,
             'hassubscribe' => $subscribe !== [],
+            'status' => (string)$this->provider->get('status'),
+            'isdraft' => $this->provider->get('status') === provider::STATUS_DRAFT,
+            'isactive' => $this->provider->get('status') === provider::STATUS_ACTIVE,
+            'canpublish' => $blockers === [],
+            'publishblockers' => array_map(
+                static fn(string $blocker): string => get_string('error:publish_' . $blocker, $component),
+                $blockers
+            ),
+            'publishurl' => (new moodle_url('/local/marketplace/setup.php', [
+                'courseid' => $courseid, 'action' => 'publish',
+            ]))->out(false),
             'courseurl' => (new moodle_url('/course/view.php', ['id' => $courseid]))->out(false),
         ];
     }
