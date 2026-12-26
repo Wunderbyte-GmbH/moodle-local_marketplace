@@ -22,11 +22,13 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_marketplace\local\onboarding_guide;
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
 use local_marketplace\local\setup_checklist as checklist;
+use local_marketplace\output\onboarding_assistant;
 use local_marketplace\output\setup_checklist;
 
 require_once(__DIR__ . '/../../config.php');
@@ -82,8 +84,10 @@ if ($action === 'publish') {
 }
 
 $state = \core\di::get(onboarding_service::class)->state($provider);
+$assistant = onboarding_assistant::create(onboarding_guide::for_provider($provider, [], $state), $context);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('setup', 'local_marketplace'));
+echo $assistant ? $OUTPUT->render($assistant) : '';
 echo $OUTPUT->render(new setup_checklist($provider, $state));
 echo $OUTPUT->footer();

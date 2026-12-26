@@ -173,6 +173,13 @@ if ($hassiteconfig) {
         '30',
         PARAM_INT
     ));
+    // Section with the chat of local_wizard on the signup pages and the setup checklist (#3005).
+    $settings->add(new admin_setting_configcheckbox(
+        'local_marketplace/onboardingassistant',
+        get_string('onboardingassistant', 'local_marketplace'),
+        get_string('onboardingassistant_desc', 'local_marketplace'),
+        1
+    ));
     // Payouts below the minimum wait, or carry the small-payout fee when they must go out (#2649).
     $settings->add(new admin_setting_configtext(
         'local_marketplace/payoutminimum',

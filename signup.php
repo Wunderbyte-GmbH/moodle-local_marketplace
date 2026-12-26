@@ -30,6 +30,7 @@ use local_marketplace\form\signup_business_form;
 use local_marketplace\form\signup_subscription_form;
 use local_marketplace\form\signup_terms_form;
 use local_marketplace\local\business_data;
+use local_marketplace\local\onboarding_guide;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\plan_service;
 use local_marketplace\local\provider_terms;
@@ -37,6 +38,7 @@ use local_marketplace\local\signup\account;
 use local_marketplace\local\signup\draft;
 use local_marketplace\local\signup\flow;
 use local_marketplace\local\signup\provisioner;
+use local_marketplace\output\onboarding_assistant;
 use local_marketplace\output\signup_account;
 use local_marketplace\output\signup_business;
 use local_marketplace\output\signup_layout;
@@ -248,6 +250,11 @@ if ($step === flow::STEP_PLAN) {
     $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
 }
 
+// The assistant accompanies the steps up to the last one; from there the setup checklist goes on (#3005).
+$assistant = $step !== flow::STEP_READY && flow::has_user()
+    ? onboarding_assistant::create(onboarding_guide::for_signup($flow), $PAGE->context) : null;
+
 echo $OUTPUT->header();
 echo $OUTPUT->render(new signup_layout($flow, $step, $content));
+echo $assistant ? $OUTPUT->render($assistant) : '';
 echo $OUTPUT->footer();

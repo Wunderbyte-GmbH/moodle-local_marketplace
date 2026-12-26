@@ -16,6 +16,7 @@
 
 namespace local_marketplace\output;
 
+use local_marketplace\local\onboarding_guide;
 use local_marketplace\local\plan;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\plan_service;
@@ -90,12 +91,16 @@ class setup_checklist implements renderable, templatable {
                 ]),
             ];
         }
+        $next = onboarding_guide::for_provider($this->provider, [], $this->paymentstate)->next();
         return [
             'name' => format_string($this->provider->get_display_name() ?: get_course($courseid)->fullname),
             'cansell' => $reasons === [],
             'reasons' => array_map(static fn(string $reason): string => get_string('reason_' . $reason, $component), $reasons),
             'hasreasons' => $reasons !== [],
             'items' => $items,
+            'hasnext' => $next !== null,
+            'nextname' => $next['name'] ?? '',
+            'nexturl' => $next ? $next['url']->out(false) : '',
             'planname' => $plan ? format_string($plan->get('name')) : '',
             'trial' => $daysleft !== null,
             'trialdaysleft' => (int)$daysleft,

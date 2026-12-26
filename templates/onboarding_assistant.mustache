@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/onboarding_assistant
+
+    Section "Let the assistant guide me" with the chat of local_wizard (#3005).
+
+    Example context (json):
+    {
+        "contextid": 1,
+        "reloads": false,
+        "panel": "<p>Chat</p>"
+    }
+}}
+<details class="local_marketplace-assistant mb-4" data-region="local_marketplace-assistant">
+    <summary>{{#str}}assistant_open, local_marketplace{{/str}}</summary>
+    <p class="small text-muted mt-2">{{#str}}assistant_privacy, local_marketplace{{/str}}</p>
+    {{{panel}}}
+</details>
+{{#reloads}}
+{{#js}}
+require(['local_marketplace/onboarding_assistant'], function(assistant) {
+    assistant.init({{contextid}});
+});
+{{/js}}
+{{/reloads}}

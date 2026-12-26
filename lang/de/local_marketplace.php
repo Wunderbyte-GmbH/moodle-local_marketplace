@@ -25,6 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['addprovider'] = 'Anbieter hinzufügen';
+$string['assistant_greeting_finished'] = 'Hallo! Alles Nötige ist eingerichtet. Sagen Sie mir, was Sie als Nächstes anbieten möchten, oder fragen Sie mich etwas zu Ihrem Anbieterbereich.';
+$string['assistant_greeting_progress'] = 'Hallo! Ich sehe, wie weit Sie sind. Erledigt: {$a->done}. Nächster Schritt: {$a->next}. Fragen Sie mich dazu, oder sagen Sie mir, wo Sie nicht weiterkommen.';
+$string['assistant_greeting_start'] = 'Hallo! Ich gehe die Schritte mit Ihnen durch. Der erste ist: {$a}. Fragen Sie mich dazu, oder sagen Sie mir, wo Sie nicht weiterkommen.';
+$string['assistant_open'] = 'Vom Assistenten begleiten lassen';
+$string['assistant_privacy'] = 'Der Assistent arbeitet mit künstlicher Intelligenz und kann Fehler machen. Schreiben Sie keine Steuernummern, Bankdaten oder Passwörter in den Chat; sie gehören in die Formulare.';
 $string['brandcolor'] = 'Markenfarbe (z. B. #1a7f64)';
 $string['businesstype'] = 'Rechtsträger';
 $string['businesstype_company'] = 'Gesellschaft oder Verein (GmbH, OG, KG, Verein …)';
@@ -186,6 +191,7 @@ $string['legalform'] = 'Rechtsform';
 $string['legalname'] = 'Rechtlicher Name';
 $string['marketplace:manageall'] = 'Alle Anbieter des Marktplatzes verwalten';
 $string['marketplace:manageprovider'] = 'Eigene Anbieterdaten verwalten';
+$string['marketplace:skill_marketplace_onboarding_status'] = 'Den Assistenten zur eigenen Anbieter-Anmeldung und Einrichtung befragen';
 $string['marketplace:viewtaxdata'] = 'DAC7-Steuerdaten der Anbieter ansehen';
 $string['marketplace:writeoffdebt'] = 'Schulden von Anbietern erlassen';
 $string['messageprovider:debtreminder'] = 'Offene Schulden bei der Plattform';
@@ -211,6 +217,8 @@ $string['onboarding_state_disconnected'] = 'Die Online-Zahlung ist ausgeschaltet
 $string['onboarding_state_notstarted'] = 'Die Online-Zahlung ist noch nicht eingerichtet.';
 $string['onboarding_state_pending'] = 'Stripe braucht weitere Angaben, bevor die Online-Zahlung funktioniert.';
 $string['onboarding_state_ready'] = 'Die Online-Zahlung funktioniert.';
+$string['onboardingassistant'] = 'Assistent beim Onboarding';
+$string['onboardingassistant_desc'] = 'Bietet den KI-Assistenten (local_wizard) auf den Seiten der Anbieter-Anmeldung und auf der Einrichtungs-Checkliste an. Er erscheint nur für Personen, die ihn dort nutzen dürfen (local/wizard:useaiinstructions), und nur, solange ein KI-Provider funktioniert. Ohne ihn läuft das Onboarding genauso.';
 $string['onlinepayment'] = 'Online-Zahlung';
 $string['payoutfailed_body'] = 'Die Auszahlung von {$a->amount} an {$a->provider} ist fehlgeschlagen: {$a->error}. Der Betrag bleibt fällig und wird beim nächsten Lauf erneut ausgezahlt; bleibt der Fehler, bitte das Stripe-Konto und die Bankverbindung des Anbieters prüfen.';
 $string['payoutfailed_subject'] = 'Auszahlung an {$a->provider} fehlgeschlagen';
@@ -358,6 +366,7 @@ $string['setup_item_team'] = 'Team';
 $string['setup_item_team_do'] = 'Personen hinzufügen';
 $string['setup_item_team_edit'] = 'Personen verwalten';
 $string['setup_item_team_text'] = 'Kolleg/innen, die mit Ihnen Angebote durchführen oder Buchungen verwalten.';
+$string['setup_next'] = 'Nächster Schritt:';
 $string['setup_offer_count'] = 'Angebote bisher: {$a}';
 $string['setup_plan'] = 'Ihr Plan: {$a}';
 $string['setup_publish'] = 'Meine Angebote veröffentlichen';

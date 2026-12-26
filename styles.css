@@ -1,7 +1,8 @@
 /* Provider signup wizard and setup checklist (#3001).
    Colours come from the design tokens of theme_sofabooking where they are set, else from the theme in use. */
 .local_marketplace-signup,
-.local_marketplace-setup {
+.local_marketplace-setup,
+.local_marketplace-assistant {
     --lmp-brand: var(--sb-brand, var(--bs-primary, #0f6cbf));
     --lmp-brand-soft: var(--sb-brand-soft, #eef3fb);
     --lmp-ink: var(--sb-ink, #1d2125);
@@ -149,6 +150,14 @@
 .local_marketplace-setup .local_marketplace-setup-state.is-done {
     background-color: var(--lmp-done);
     color: #fff;
+}
+
+.local_marketplace-assistant > summary {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--lmp-line);
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 @media (max-width: 575.98px) {

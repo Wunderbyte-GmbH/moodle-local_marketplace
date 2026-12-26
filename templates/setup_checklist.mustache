@@ -29,6 +29,9 @@
             {"key": "business", "done": true, "optional": false, "title": "Business details", "text": "Who sells.", "info": "", "url": "#", "action": "Edit"},
             {"key": "team", "done": false, "optional": true, "title": "Team", "text": "Add people.", "info": "1 person", "url": "#", "action": "Add people"}
         ],
+        "hasnext": true,
+        "nextname": "Online payment",
+        "nexturl": "#",
         "planname": "Pro",
         "trial": true,
         "trialdaysleft": 12,
@@ -54,6 +57,10 @@
         {{#reasons}}<li>{{.}}</li>{{/reasons}}
     </ul>
     {{/hasreasons}}
+
+    {{#hasnext}}
+    <p class="fw-bold" data-region="local_marketplace-setup-next">{{#str}}setup_next, local_marketplace{{/str}} <a href="{{nexturl}}">{{nextname}}</a></p>
+    {{/hasnext}}
 
     <ul class="list-group mb-4">
         {{#items}}

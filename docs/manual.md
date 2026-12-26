@@ -123,6 +123,14 @@ Einmalig einzurichten (Admin):
   und der Plan einmalig für einen Monat bzw. ein Jahr bezahlt, ohne Verlängerung. Für Verlängerungen im Warenkorb
   „Wiederkehrende Abo-Zahlungen erfassen“ einschalten und den Endpunkt je Konto mit
   `local/shopping_cart/cli/register_stripe_webhook.php` registrieren.
+- **Assistent beim Onboarding (optional)** – mit `local_wizard` und einem funktionierenden KI-Provider bieten die
+  Einrichtung und die Schritte der Anmeldung den Bereich „Vom Assistenten begleiten lassen“ an. Der Assistent liest den
+  Stand der Einrichtung, nennt den nächsten Schritt mit Link und beantwortet Fragen dazu; Bedingungen, Abo und
+  Veröffentlichen bestätigt der Anbieter selbst. Sehen kann ihn, wer `local/wizard:useaiinstructions` hat: Anbieter im
+  eigenen Kurs, wenn die Anbieterrolle es enthält. Während der Anmeldung gibt es den Anbieterbereich noch nicht; dort
+  müsste es die Rolle „Authentifizierte/r Nutzer/in“ im Systemkontext haben (*erst freigeben, wenn es Mengengrenzen für
+  Besucher gibt, sonst entstehen KI-Kosten durch Unbekannte*). Abschalten: Marktplatz › Einstellungen. Damit der
+  Assistent auch Angebote anlegen kann, muss der passende Skill in der Skill-Verwaltung des Wizards eingeschaltet sein.
 - **Unfertige Anmeldungen löschen nach Tagen** – angefangene Anmeldungen ohne Abschluss werden danach gelöscht.
 
 Was der Anbieter danach sieht:
