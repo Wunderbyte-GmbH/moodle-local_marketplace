@@ -23,6 +23,7 @@
  */
 
 use local_marketplace\form\provider_form;
+use local_marketplace\local\business_data;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
 use local_marketplace\local\taxdata_store;
@@ -89,7 +90,10 @@ if ($form->is_cancelled()) {
     if ($provider) {
         $data->id = (int)$provider->get('id');
     }
-    provider_service::save($data, $admin);
+    $saved = provider_service::save($data, $admin);
+    if (business_data::vatid_unchecked((string)$saved->get('country'), (string)$saved->get('vatid'))) {
+        \core\notification::info(get_string('vatid_unchecked', 'local_marketplace'));
+    }
     redirect($returnurl, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 

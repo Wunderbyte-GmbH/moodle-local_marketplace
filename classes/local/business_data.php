@@ -77,7 +77,25 @@ final class business_data {
         if ($value('tincountry') !== '' && !array_key_exists($value('tincountry'), $countries)) {
             $errors['tincountry'] = get_string('error:country', 'local_marketplace');
         }
+        if (
+            $value('vatid') !== '' && !isset($errors['country'])
+            && vat_check::check($value('country'), $value('vatid')) === vat_check::INVALID
+        ) {
+            // A number the register cannot check right now is accepted and kept as not validated (#2992).
+            $errors['vatid'] = get_string('error:vatidinvalid', 'local_marketplace');
+        }
         return $errors;
+    }
+
+    /**
+     * Whether a VAT ID was entered that could not be checked, so the person can be told.
+     *
+     * @param string $country
+     * @param string $vatid
+     * @return bool
+     */
+    public static function vatid_unchecked(string $country, string $vatid): bool {
+        return vat_check::normalise($vatid) !== '' && vat_check::check($country, $vatid) === vat_check::UNCHECKED;
     }
 
     /**
@@ -111,6 +129,7 @@ final class business_data {
      * Stores the answer of the business step in a signup draft: the data entered, or that the step was skipped.
      *
      * Fields that do not belong to the seller type or the VAT status are left out. The tax data is stored encrypted.
+     * With a VAT ID, the time the register confirmed it is kept as 'vatidvalidated' (0 if it did not).
      *
      * @param draft $draft
      * @param stdClass|null $data Form data; null when the step was skipped.
@@ -134,7 +153,12 @@ final class business_data {
             }
             return $values;
         };
-        $draft->set_business_data($pick(self::BUSINESS_FIELDS));
+        $business = $pick(self::BUSINESS_FIELDS);
+        if (isset($business['vatid'])) {
+            $business['vatid'] = vat_check::normalise($business['vatid']);
+            $business['vatidvalidated'] = vat_check::validated_time($business['country'], $business['vatid']);
+        }
+        $draft->set_business_data($business);
         $draft->set_tax_data($pick(self::TAX_FIELDS));
         $draft->save();
         return $draft;

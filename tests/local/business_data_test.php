@@ -162,7 +162,7 @@ final class business_data_test extends \advanced_testcase {
 
         $draft = draft::get_for_user((int)$user->id);
         $business = $draft->get_business_data();
-        $this->assertSame(business_data::BUSINESS_FIELDS, array_keys($business));
+        $this->assertSame([...business_data::BUSINESS_FIELDS, 'vatidvalidated'], array_keys($business));
         $this->assertSame('Anna Muster', $business['legalname']);
         $this->assertSame('ATU12345678', $business['vatid']);
         $this->assertFalse((bool)$draft->get('businessskipped'));

@@ -108,9 +108,11 @@ final class provider_service {
 
         $formeruserid = 0;
         if ($admin && empty($data->id)) {
+            self::add_vat_validation($values, null);
             $provider = self::create((int)$data->courseid, $values);
         } else {
             $provider = new provider((int)$data->id);
+            self::add_vat_validation($values, $provider);
             $formeruserid = (int)$provider->get('userid');
             foreach ($values as $field => $value) {
                 $provider->set($field, $value);
@@ -131,6 +133,22 @@ final class provider_service {
             taxdata_store::save((int)$provider->get('id'), $taxdata);
         }
         return $provider;
+    }
+
+    /**
+     * Adds the result of the VAT ID check to the values to save (#2992): the time the register confirmed the number,
+     * or 0. A number that was confirmed before and cannot be checked right now keeps its time.
+     *
+     * @param stdClass $values Values to save; changed when they hold a VAT ID.
+     * @param provider|null $former Provider as stored, null for a new one.
+     */
+    private static function add_vat_validation(stdClass $values, ?provider $former): void {
+        if (!property_exists($values, 'vatid')) {
+            return;
+        }
+        $values->vatid = vat_check::normalise((string)$values->vatid);
+        $country = (string)($values->country ?? ($former ? $former->get('country') : ''));
+        $values->vatidvalidated = vat_check::validated_time($country, $values->vatid, $former);
     }
 
     /**
