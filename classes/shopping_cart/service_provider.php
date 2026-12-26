@@ -82,6 +82,8 @@ class service_provider implements \local_shopping_cart\local\callback\service_pr
             return ['error' => 'novalidarea'];
         }
         [$order, $provider, $plan] = $found;
+        // Without business details the provider has no name of its own yet; its course has one.
+        $name = $provider->get_display_name() ?: format_string(get_course((int)$provider->get('courseid'))->fullname);
         $now = time();
         $cartitem = new cartitem(
             $itemid,
@@ -90,7 +92,7 @@ class service_provider implements \local_shopping_cart\local\callback\service_pr
             get_config('local_shopping_cart', 'globalcurrency') ?: 'EUR',
             plan_order::COMPONENT,
             plan_order::AREA,
-            get_string('planitem_description_' . draft::clean_cycle($order->cycle), 'local_marketplace', $provider->get_label()),
+            get_string('planitem_description_' . draft::clean_cycle($order->cycle), 'local_marketplace', $name),
             '',
             null,
             $now,

@@ -27,8 +27,11 @@
 
 use local_marketplace\form\signup_account_form;
 use local_marketplace\form\signup_business_form;
+use local_marketplace\form\signup_subscription_form;
 use local_marketplace\form\signup_terms_form;
 use local_marketplace\local\business_data;
+use local_marketplace\local\plan_order;
+use local_marketplace\local\plan_service;
 use local_marketplace\local\provider_terms;
 use local_marketplace\local\signup\account;
 use local_marketplace\local\signup\draft;
@@ -39,6 +42,7 @@ use local_marketplace\output\signup_business;
 use local_marketplace\output\signup_layout;
 use local_marketplace\output\signup_plan;
 use local_marketplace\output\signup_ready;
+use local_marketplace\output\signup_subscription;
 use local_marketplace\output\signup_terms;
 
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- The first steps are public; later steps are guarded below.
@@ -51,6 +55,7 @@ $restart = optional_param('restart', 0, PARAM_BOOL);
 $choose = optional_param('choose', 0, PARAM_BOOL);
 $login = optional_param('login', 0, PARAM_BOOL);
 $handover = optional_param('handover', '', PARAM_RAW);
+$subscribe = optional_param('subscribe', 0, PARAM_BOOL);
 
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url(new moodle_url('/local/marketplace/signup.php', array_filter(['step' => $requested])));
@@ -188,19 +193,58 @@ if ($step === flow::STEP_PLAN) {
         redirect($flow->url($flow->next($step) ?? $step));
     }
     $content = $OUTPUT->render(new signup_terms($flow->get_plan(), $form->render()));
+} else if ($step === flow::STEP_SUBSCRIPTION && $draft && $flow->get_plan()) {
+    $trial = !plan_service::user_has_had_trial((int)$USER->id);
+    $form = new signup_subscription_form($flow->url($step)->out(false), ['plan' => $flow->get_plan(), 'trial' => $trial]);
+    if ($data = $form->get_data()) {
+        $draft->set('mode', $data->mode);
+        if ($data->mode === draft::MODE_SUBSCRIBE) {
+            $draft->set('billingcycle', draft::clean_cycle((string)$data->cycle));
+        }
+        $draft->save();
+        redirect($flow->url($flow->next($step) ?? $step));
+    }
+    $form->set_data([
+        'mode' => (string)$draft->get('mode') ?: ($trial ? draft::MODE_TRIAL : draft::MODE_SUBSCRIBE),
+        'cycle' => (string)$draft->get('billingcycle'),
+    ]);
+    $content = $OUTPUT->render(new signup_subscription($flow->get_plan(), $trial, $form->render()));
 } else if ($step === flow::STEP_READY && $draft) {
     // Every step before is done: create the provider area. A reload finds it and creates nothing new.
+    $checkout = null;
     try {
         \core_php_time_limit::raise(300);
-        $content = $OUTPUT->render(new signup_ready(provisioner::provision($draft)));
+        $first = !$draft->is_finished();
+        $provider = provisioner::provision($draft);
+        $plan = $draft->get_plan();
+        $current = plan_service::plan_of($provider);
+        $unpaid = $plan && !$plan->is_free()
+            && ($current === null || $current->is_free() || plan_service::is_on_trial($provider));
+        $subscribeurl = null;
+        if ($unpaid) {
+            $subscribeurl = new moodle_url($flow->url($step), ['subscribe' => 1, 'sesskey' => sesskey()]);
+            // The choice 'subscribe now' goes on to the checkout once the area exists; later the button on this page does.
+            $wanted = $subscribe ? confirm_sesskey() : ($first && $draft->get('mode') === draft::MODE_SUBSCRIBE);
+            if ($wanted) {
+                $order = plan_order::open($provider, $plan, (string)$draft->get('billingcycle'), (int)$USER->id);
+                $checkout = plan_order::checkout_url($order);
+                if ($checkout === null) {
+                    \core\notification::error(get_string('signup_ready_checkoutfailed', 'local_marketplace'));
+                }
+            }
+        }
+        $content = $OUTPUT->render(new signup_ready($provider, $subscribeurl));
     } catch (Throwable $e) {
         debugging('Provider signup failed: ' . $e->getMessage(), DEBUG_DEVELOPER, $e->getTrace());
         $retry = get_string('signup_ready_retry', 'local_marketplace');
         $content = $OUTPUT->notification(get_string('signup_ready_failed', 'local_marketplace'), 'error', false)
             . html_writer::link($flow->url($step), $retry, ['class' => 'btn btn-primary']);
     }
+    if ($checkout !== null) {
+        redirect($checkout);
+    }
 } else {
-    // The content of the other steps comes with their own tasks (#2996, #2997); until then the frame alone is shown.
+    // A step that cannot be shown, e.g. without a draft.
     $content = html_writer::div(get_string('signup_step_pending', 'local_marketplace'), 'alert alert-info');
 }
 

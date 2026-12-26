@@ -125,6 +125,7 @@ final class provisioner {
         // The copy of a course writes for itself; it cannot be part of the transaction and is removed on a failure.
         $courseid = self::create_course($name);
 
+        $hadtrial = plan_service::user_has_had_trial((int)$user->id);
         $transaction = $DB->start_delegated_transaction();
         try {
             $values = (object)(['userid' => (int)$user->id, 'email' => (string)$user->email, 'status' => provider::STATUS_DRAFT]
@@ -145,10 +146,11 @@ final class provisioner {
                     $draft->get('termsip')
                 );
             }
-            if (!$plan->is_free() && $draft->get('mode') === draft::MODE_TRIAL) {
+            if (!$plan->is_free() && !$hadtrial) {
+                // Also with 'subscribe now': a checkout that is not completed leaves a usable trial (#2997).
                 plan_service::start_trial($provider, $plan);
             } else {
-                // A paid plan that is subscribed at once starts on Free until the first payment arrives (#2996).
+                // Without a trial left, a paid plan starts on Free until the first payment arrives (#2996).
                 $start = $plan->is_free() ? $plan : (plan::get_by_shortname(plan::FREE) ?? $plan);
                 plan_service::assign($provider, $start, plan_service::REASON_SIGNUP);
             }

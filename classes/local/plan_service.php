@@ -139,6 +139,21 @@ final class plan_service {
     }
 
     /**
+     * Whether a provider of this contact person ever started a trial. The trial is given once per person, too.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public static function user_has_had_trial(int $userid): bool {
+        global $DB;
+        $sql = "SELECT 1
+                  FROM {" . self::TABLE . "} h
+                  JOIN {" . provider::TABLE . "} p ON p.id = h.providerid
+                 WHERE p.userid = :userid AND h.trial = 1";
+        return $userid > 0 && $DB->record_exists_sql($sql, ['userid' => $userid]);
+    }
+
+    /**
      * The open plan period of a provider, or null.
      *
      * @param int $providerid

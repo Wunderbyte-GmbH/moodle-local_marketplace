@@ -34,6 +34,7 @@
         "trial": true,
         "trialend": "24 January 2027",
         "nobusinessdata": true,
+        "subscribeurl": "#",
         "courseurl": "#"
     }
 }}
@@ -49,4 +50,5 @@
         <li>{{#str}}signup_ready_next, local_marketplace{{/str}}</li>
     </ul>
     <a href="{{courseurl}}" class="btn btn-primary" data-action="local_marketplace-signup-open-area">{{#str}}signup_ready_open, local_marketplace{{/str}}</a>
+    {{#subscribeurl}}<a href="{{subscribeurl}}" class="btn btn-secondary ms-2" data-action="local_marketplace-signup-subscribe">{{#str}}signup_ready_subscribe, local_marketplace, {{planname}}{{/str}}</a>{{/subscribeurl}}
 </div>

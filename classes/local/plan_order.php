@@ -167,6 +167,26 @@ final class plan_order {
     }
 
     /**
+     * Puts the order into the cart of its buyer, alone, and returns the address of the checkout.
+     *
+     * A plan must be the only thing in its cart (#2995), so whatever is in the cart is taken out first.
+     *
+     * @param stdClass $order An order that is not paid yet.
+     * @return \moodle_url|null Null if the cart refuses the order.
+     */
+    public static function checkout_url(stdClass $order): ?\moodle_url {
+        global $CFG;
+        require_once($CFG->dirroot . '/local/shopping_cart/lib.php');
+        $userid = (int)$order->userid;
+        \local_shopping_cart\shopping_cart::delete_all_items_from_cart($userid);
+        $result = \local_shopping_cart\shopping_cart::add_item_to_cart(self::COMPONENT, self::AREA, (int)$order->id, $userid);
+        if ((int)($result['success'] ?? 0) !== LOCAL_SHOPPING_CART_CARTPARAM_SUCCESS) {
+            return null;
+        }
+        return new \moodle_url('/local/shopping_cart/checkout.php');
+    }
+
+    /**
      * The order was paid: the provider goes to the plan for the paid interval. A second call changes nothing.
      *
      * @param stdClass $order
