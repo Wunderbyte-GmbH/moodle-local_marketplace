@@ -17,6 +17,7 @@
 namespace local_marketplace;
 
 use local_marketplace\local\commission;
+use local_marketplace\local\plan_order;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
 use local_marketplace\local\sell_check;
@@ -53,6 +54,12 @@ final class hook_callbacks {
      * @param fixed_item_paymentaccount $hook
      */
     public static function fixed_item_paymentaccount(fixed_item_paymentaccount $hook): void {
+        // A plan is sold by the platform through the account of its billing cycle (#2996).
+        $planaccountid = plan_order::item_paymentaccountid($hook->component, $hook->area, $hook->itemid);
+        if ($planaccountid !== null) {
+            $hook->set_paymentaccountid($planaccountid);
+            return;
+        }
         $provider = provider_service::provider_of_item($hook->component, $hook->area, $hook->itemid, $hook->context);
         if ($provider) {
             $hook->set_paymentaccountid((int)$provider->get('paymentaccountid'));
@@ -65,6 +72,18 @@ final class hook_callbacks {
      * @param validate_item_paymentaccount $hook
      */
     public static function validate_item_paymentaccount(validate_item_paymentaccount $hook): void {
+        $planaccountid = plan_order::item_paymentaccountid($hook->component, $hook->area, $hook->itemid);
+        if ($planaccountid !== null) {
+            if ($planaccountid !== $hook->paymentaccountid) {
+                $hook->set_invalid('A plan is sold through the payment account of its billing cycle.');
+            }
+            return;
+        }
+        if (in_array($hook->paymentaccountid, plan_order::subscription_accounts(), true)) {
+            // The gateway of these accounts turns the whole cart into a subscription.
+            $hook->set_invalid('The subscription accounts of the platform sell plans only.');
+            return;
+        }
         $itemprovider = provider_service::provider_of_item($hook->component, $hook->area, $hook->itemid);
         $accountprovider = provider::get_by_paymentaccount($hook->paymentaccountid);
 

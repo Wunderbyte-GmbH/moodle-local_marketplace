@@ -65,4 +65,8 @@ $observers = [
         'eventname' => '\mod_booking\event\bookingoption_cancelled',
         'callback' => '\local_marketplace\observer::bookingoption_cancelled',
     ],
+    [
+        'eventname' => '\local_shopping_cart\event\subscription_renewed',
+        'callback' => '\local_marketplace\observer::subscription_renewed',
+    ],
 ];

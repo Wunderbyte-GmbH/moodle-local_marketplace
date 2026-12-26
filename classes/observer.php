@@ -20,6 +20,7 @@ use local_marketplace\local\debt_recovery;
 use local_marketplace\local\dispute_service;
 use local_marketplace\local\onboarding_service;
 use local_marketplace\local\payout_release;
+use local_marketplace\local\plan_order;
 use local_marketplace\local\provider;
 use local_marketplace\local\settlement_service;
 
@@ -168,5 +169,17 @@ final class observer {
      */
     public static function canceluntil_changed(\mod_booking\event\bookingoption_canceluntil_changed $event): void {
         settlement_service::refresh_duedates_for_option((int)$event->objectid);
+    }
+
+    /**
+     * A further interval of a plan subscription was paid: the plan runs on (#2996).
+     *
+     * @param \local_shopping_cart\event\subscription_renewed $event
+     */
+    public static function subscription_renewed(\local_shopping_cart\event\subscription_renewed $event): void {
+        $order = plan_order::get_by_identifier((int)($event->other['identifier'] ?? 0));
+        if ($order) {
+            plan_order::renewed($order, (int)($event->other['periodend'] ?? 0));
+        }
     }
 }

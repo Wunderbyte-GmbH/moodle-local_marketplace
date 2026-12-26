@@ -219,5 +219,28 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122509, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122511) {
+        // Orders of a paid plan, each one cart item (#2996).
+        $table = new xmldb_table('local_marketplace_plan_order');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('providerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('planid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('cycle', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'monthly');
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('identifier', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timepaid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timeended', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('providerid', XMLDB_KEY_FOREIGN, ['providerid'], 'local_marketplace_provider', ['id']);
+        $table->add_key('planid', XMLDB_KEY_FOREIGN, ['planid'], 'local_marketplace_plan', ['id']);
+        $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_index('identifier', XMLDB_INDEX_NOTUNIQUE, ['identifier']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026122511, 'local', 'marketplace');
+    }
+
     return true;
 }

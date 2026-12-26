@@ -93,6 +93,20 @@ final class plan_service {
     }
 
     /**
+     * Moves the end of the provider's current plan period to a later time (a renewal was paid).
+     *
+     * @param provider $provider
+     * @param int $validuntil
+     * @return void
+     */
+    public static function extend(provider $provider, int $validuntil): void {
+        if ($validuntil > (int)$provider->get('planvaliduntil')) {
+            $provider->set('planvaliduntil', $validuntil);
+            $provider->update();
+        }
+    }
+
+    /**
      * Starts the trial of a paid plan: once per provider, without payment, for the length of the setting.
      *
      * @param provider $provider
