@@ -103,6 +103,44 @@ class provider extends persistent {
         ];
     }
 
+    /** @var string|null Status in the database before the running update. */
+    private ?string $formerstatus = null;
+
+    /**
+     * Notes the stored status, to see after the update whether it changed.
+     */
+    protected function before_update() {
+        global $DB;
+        $this->formerstatus = (string)$DB->get_field(self::TABLE, 'status', ['id' => (int)$this->get('id')]);
+    }
+
+    /**
+     * A new status takes effect in the public lists at once.
+     *
+     * @param bool $result
+     */
+    protected function after_update($result) {
+        if ($result && $this->formerstatus !== (string)$this->get('status')) {
+            offer_visibility::status_changed();
+        }
+    }
+
+    /**
+     * A new provider starts unpublished, so offers its course already has leave the public lists.
+     */
+    protected function after_create() {
+        offer_visibility::status_changed();
+    }
+
+    /**
+     * Without a provider the course is an ordinary one again.
+     *
+     * @param bool $result
+     */
+    protected function after_delete($result) {
+        offer_visibility::status_changed();
+    }
+
     /**
      * Whether a legal name or legal form names a sole proprietorship (e.U.), which Stripe registers as an individual (#2905).
      *

@@ -17,6 +17,7 @@
 namespace local_marketplace;
 
 use local_marketplace\local\commission;
+use local_marketplace\local\offer_visibility;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
@@ -36,6 +37,7 @@ use local_stripeconnect\hook\refund_application_fee;
 use local_stripeconnect\local\account_settings;
 use mod_booking\hook\option_cancel_refund;
 use mod_booking\hook\option_purchasable;
+use mod_booking\hook\restrict_options;
 
 /**
  * Answers the seller hooks of local_shopping_cart from the provider table.
@@ -291,6 +293,18 @@ final class hook_callbacks {
     }
 
     /**
+     * Keeps the offers of unpublished, suspended and closed providers out of lists, pages and search (#3007).
+     *
+     * @param restrict_options $hook
+     */
+    public static function restrict_options(restrict_options $hook): void {
+        [$sql, $params] = offer_visibility::condition($hook->userid);
+        if ($sql !== '') {
+            $hook->add_condition($sql, $params);
+        }
+    }
+
+    /**
      * Buyers of a provider's cancelled option get the full price back from this plugin (#2650), see
      * {@see observer::bookingoption_cancelled()}.
      *
@@ -307,5 +321,6 @@ final class hook_callbacks {
      */
     public static function reset_caches(): void {
         self::$sellreasons = [];
+        offer_visibility::reset_caches();
     }
 }
