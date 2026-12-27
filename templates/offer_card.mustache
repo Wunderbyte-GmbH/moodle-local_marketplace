@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/offer_card
+
+    Card of an offer (#3010). The link of the title covers the card; the link of the provider lies above it.
+
+    Context variables required for this template:
+    * title, provider, place - formatted texts
+    * placesstate - one of the constants offer::PLACES_*
+
+    Example context (json):
+    {
+        "id": 12,
+        "headinglevel": 3,
+        "title": "Hatha yoga for beginners",
+        "url": "#",
+        "pictureurl": "#",
+        "provider": "Yoga am Hof",
+        "providerurl": "#",
+        "when": "Tue, 12 January, 6:00 PM · 8 dates",
+        "place": "Vienna",
+        "price": "129 €",
+        "places": "5 places left",
+        "placesstate": "free"
+    }
+}}
+<article class="local_marketplace-offercard" data-region="local_marketplace-offercard" data-optionid="{{id}}">
+    <img class="local_marketplace-offercard-picture" src="{{pictureurl}}" alt="" loading="lazy">
+    <div class="local_marketplace-offercard-body">
+        <h{{headinglevel}} class="local_marketplace-offercard-title"><a class="local_marketplace-offercard-link" href="{{url}}">{{{title}}}</a></h{{headinglevel}}>
+        {{#provider}}
+        <p class="local_marketplace-offercard-provider">
+            {{#providerurl}}<a href="{{providerurl}}">{{{provider}}}</a>{{/providerurl}}
+            {{^providerurl}}{{{provider}}}{{/providerurl}}
+        </p>
+        {{/provider}}
+        {{#when}}<p data-field="when">{{when}}</p>{{/when}}
+        {{#place}}<p data-field="place">{{{place}}}</p>{{/place}}
+        <div class="local_marketplace-offercard-foot">
+            <span class="local_marketplace-offercard-price" data-field="price">{{price}}</span>
+            <span class="local_marketplace-offercard-places" data-field="places" data-state="{{placesstate}}">{{places}}</span>
+        </div>
+    </div>
+</article>
