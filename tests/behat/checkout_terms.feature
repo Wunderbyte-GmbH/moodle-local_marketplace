@@ -25,10 +25,10 @@ Feature: Customers accept the terms of the provider in the checkout
     When I visit "/local/shopping_cart/checkout.php"
     Then I should see "Yoga course"
     And I should see "Read the terms and conditions of Yoga am Hof"
-    And the "Checkout" "button" should be disabled
+    And the "Order with obligation to pay" "button" should be disabled
     When I click on "Read the terms and conditions of Yoga am Hof" "text"
     Then I should see "Your contract partner is Yoga am Hof, Hofgasse 1, 1010 Wien"
     When I set the field "I accept the terms and conditions of Yoga am Hof" to "1"
-    Then the "Checkout" "button" should be enabled
+    Then the "Order with obligation to pay" "button" should be enabled
     When I set the field "I accept the terms and conditions of Yoga am Hof" to ""
-    Then the "Checkout" "button" should be disabled
+    Then the "Order with obligation to pay" "button" should be disabled
