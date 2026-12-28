@@ -78,7 +78,10 @@ final class setup_checklist_test extends \advanced_testcase {
      * Each item changes its status when its fact changes.
      */
     public function test_items_follow_the_facts(): void {
-        $this->assertSame(['business' => false, 'payment' => false, 'offer' => false, 'team' => false], $this->done());
+        $this->assertSame(
+            ['business' => false, 'payment' => false, 'offer' => false, 'terms' => false, 'team' => false],
+            $this->done()
+        );
 
         $this->provider->set('legalname', 'Anna Muster');
         $this->provider->update();
@@ -157,7 +160,7 @@ final class setup_checklist_test extends \advanced_testcase {
         $data = $page->export_for_template($PAGE->get_renderer('core'));
         $this->assertFalse($data['cansell']);
         $this->assertContains(get_string('reason_notactive', 'local_marketplace'), $data['reasons']);
-        $this->assertSame(['business', 'payment', 'offer', 'team'], array_column($data['items'], 'key'));
+        $this->assertSame(['business', 'payment', 'offer', 'terms', 'team'], array_column($data['items'], 'key'));
         $this->assertTrue($data['trial']);
         $this->assertSame(30, $data['trialdaysleft']);
         $this->assertCount(2, $data['subscribe']);

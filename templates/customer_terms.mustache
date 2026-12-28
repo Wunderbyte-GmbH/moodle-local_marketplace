@@ -1,0 +1,50 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/customer_terms
+
+    Customer terms of a provider as customers read them (#2658). The texts are HTML, the values in them are escaped.
+
+    Example context (json):
+    {
+        "lang": "en",
+        "title": "Terms and conditions of Yoga am Hof",
+        "intro": "These terms apply to every booking of Yoga am Hof.",
+        "versionline": "Version 1 of 28.12.2026",
+        "sections": [{"number": "B.1", "title": "Provider and scope", "clauses": ["Your contract partner is Anna Muster."]}],
+        "form": {"title": "Model withdrawal form", "hint": "(complete and return)", "lines": ["To Anna Muster"], "note": "Delete as appropriate."}
+    }
+}}
+<div class="local_marketplace-terms" lang="{{lang}}" data-region="local_marketplace-terms">
+    <h3>{{{title}}}</h3>
+    <p class="text-muted small" data-region="local_marketplace-terms-version">{{versionline}}</p>
+    <p>{{{intro}}}</p>
+    {{#sections}}
+    <h4 class="h5 mt-4">{{number}} {{title}}</h4>
+    <ol>
+        {{#clauses}}<li class="mb-1">{{{.}}}</li>{{/clauses}}
+    </ol>
+    {{/sections}}
+    {{#form}}
+    <h4 class="h5 mt-4">{{title}}</h4>
+    <p>{{hint}}</p>
+    <ul>
+        {{#lines}}<li>{{{.}}}</li>{{/lines}}
+    </ul>
+    <p>{{note}}</p>
+    {{/form}}
+</div>

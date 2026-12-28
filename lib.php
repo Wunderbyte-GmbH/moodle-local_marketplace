@@ -61,6 +61,14 @@ function local_marketplace_extend_navigation_course(navigation_node $navigation,
         new pix_icon('i/payment', '')
     );
     $navigation->add(
+        get_string('customerterms', 'local_marketplace'),
+        new moodle_url('/local/marketplace/customerterms.php', ['courseid' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'local_marketplace_customerterms',
+        new pix_icon('i/files', '')
+    );
+    $navigation->add(
         get_string('statement', 'local_marketplace'),
         new moodle_url('/local/marketplace/statement.php', ['courseid' => $course->id]),
         navigation_node::TYPE_SETTING,
@@ -138,8 +146,32 @@ function local_marketplace_pluginfile($course, $cm, $context, $filearea, $args, 
  * @return string
  */
 function local_marketplace_output_fragment_setup_checklist(array $args): string {
-    global $OUTPUT, $USER;
-    $context = $args['context'];
+    global $OUTPUT;
+    $provider = local_marketplace_fragment_provider($args['context']);
+    $state = \core\di::get(\local_marketplace\local\onboarding_service::class)->state($provider);
+    return $OUTPUT->render(new \local_marketplace\output\setup_checklist($provider, $state));
+}
+
+/**
+ * Fragment: the page of the customer terms in its current state, reloaded after a change (#2658).
+ *
+ * @param array $args 'context': context of the provider course, checked by the caller (core_get_fragment).
+ * @return string
+ */
+function local_marketplace_output_fragment_customer_terms(array $args): string {
+    global $OUTPUT;
+    $provider = local_marketplace_fragment_provider($args['context']);
+    return $OUTPUT->render(new \local_marketplace\output\customer_terms_setup($provider));
+}
+
+/**
+ * The provider of a course for a fragment, if the current user manages it.
+ *
+ * @param context $context
+ * @return \local_marketplace\local\provider
+ */
+function local_marketplace_fragment_provider(context $context): \local_marketplace\local\provider {
+    global $USER;
     $provider = $context instanceof context_course
         ? \local_marketplace\local\provider::get_by_course((int)$context->instanceid) : null;
     if (!$provider) {
@@ -148,6 +180,5 @@ function local_marketplace_output_fragment_setup_checklist(array $args): string 
     if (!\local_marketplace\local\onboarding_guide::can_manage($provider, (int)$USER->id)) {
         throw new required_capability_exception($context, 'local/marketplace:manageprovider', 'nopermissions', '');
     }
-    $state = \core\di::get(\local_marketplace\local\onboarding_service::class)->state($provider);
-    return $OUTPUT->render(new \local_marketplace\output\setup_checklist($provider, $state));
+    return $provider;
 }

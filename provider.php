@@ -32,6 +32,7 @@ require_once(__DIR__ . '/../../config.php');
 
 $id = optional_param('id', 0, PARAM_INT);
 $courseid = optional_param('courseid', 0, PARAM_INT);
+$returnto = optional_param('returnto', '', PARAM_ALPHA);
 
 $provider = $id ? new provider($id) : ($courseid ? provider::get_by_course($courseid) : null);
 $systemcontext = context_system::instance();
@@ -45,7 +46,10 @@ if ($courseid && !has_capability('local/marketplace:manageall', $systemcontext))
         throw new moodle_exception('error:noprovider', 'local_marketplace');
     }
     $admin = false;
-    $returnurl = new moodle_url('/course/view.php', ['id' => $courseid]);
+    // From the customer terms, which need address, e-mail and phone (#2658), back to them.
+    $returnurl = $returnto === 'customerterms'
+        ? new moodle_url('/local/marketplace/customerterms.php', ['courseid' => $courseid])
+        : new moodle_url('/course/view.php', ['id' => $courseid]);
 } else {
     require_login(0, false);
     $context = $systemcontext;
@@ -55,6 +59,9 @@ if ($courseid && !has_capability('local/marketplace:manageall', $systemcontext))
 }
 
 $pageparams = $id ? ['id' => $id] : ($courseid ? ['courseid' => $courseid] : []);
+if ($returnto !== '') {
+    $pageparams['returnto'] = $returnto;
+}
 $PAGE->set_url(new moodle_url('/local/marketplace/provider.php', $pageparams));
 $PAGE->set_context($context);
 $title = $provider ? format_string($provider->get_label()) : get_string('addprovider', 'local_marketplace');

@@ -40,6 +40,7 @@ class onboarding_assistant implements renderable, templatable {
      * @param onboarding_guide $guide
      * @param array $panel Data of the chat panel, see {@see aiready::export_for_template()}.
      * @param int $contextid Context the chat lives in.
+     * @param string $topic Page the chat is on: empty for the onboarding, 'customerterms'.
      */
     private function __construct(
         /** @var onboarding_guide State of the onboarding. */
@@ -47,7 +48,9 @@ class onboarding_assistant implements renderable, templatable {
         /** @var array Data of the chat panel. */
         private readonly array $panel,
         /** @var int Context the chat lives in. */
-        private readonly int $contextid
+        private readonly int $contextid,
+        /** @var string Page the chat is on. */
+        private readonly string $topic = ''
     ) {
     }
 
@@ -57,9 +60,11 @@ class onboarding_assistant implements renderable, templatable {
      *
      * @param onboarding_guide $guide
      * @param \context $context
+     * @param string $topic Page the chat is on: empty for the onboarding, 'customerterms' for help with the wording of the
+     *      customer terms (#2658).
      * @return self|null
      */
-    public static function create(onboarding_guide $guide, \context $context): ?self {
+    public static function create(onboarding_guide $guide, \context $context, string $topic = ''): ?self {
         global $USER;
         if (!get_config('local_marketplace', 'onboardingassistant') || !class_exists(aiready::class)) {
             return null;
@@ -74,7 +79,7 @@ class onboarding_assistant implements renderable, templatable {
             debugging('Assistant for the onboarding not shown: ' . $e->getMessage(), DEBUG_DEVELOPER);
             return null;
         }
-        return empty($panel['ready_for_chat']) ? null : new self($guide, $panel, (int)$context->id);
+        return empty($panel['ready_for_chat']) ? null : new self($guide, $panel, (int)$context->id, $topic);
     }
 
     /**
@@ -84,7 +89,9 @@ class onboarding_assistant implements renderable, templatable {
      * @return array
      */
     public function export_for_template(renderer_base $output): array {
-        $panel = ['welcome_text' => $this->guide->greeting()] + $this->panel;
+        $greeting = $this->topic === ''
+            ? $this->guide->greeting() : get_string('assistant_greeting_' . $this->topic, 'local_marketplace');
+        $panel = ['welcome_text' => $greeting] + $this->panel;
         if (empty($panel['can_request_trial'])) {
             // Hints about the AI provider of the site are for those who run it, not for the marketplace providers.
             $hints = ['provider_configure_available', 'provider_upgrade_available', 'show_get_pro', 'instruction_warnings'];
@@ -93,7 +100,8 @@ class onboarding_assistant implements renderable, templatable {
         return [
             'contextid' => $this->contextid,
             // Only the checklist can change while the person chats; a signup step is a form that must not be replaced.
-            'reloads' => $this->guide->phase === onboarding_guide::PHASE_SETUP,
+            'reloads' => $this->topic === '' && $this->guide->phase === onboarding_guide::PHASE_SETUP,
+            'title' => get_string($this->topic === '' ? 'assistant_open' : 'assistant_open_' . $this->topic, 'local_marketplace'),
             'panel' => $output->render_from_template('local_wizard/aiinstructions', $panel),
         ];
     }

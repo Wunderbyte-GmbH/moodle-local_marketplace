@@ -74,7 +74,7 @@ final class provider_service {
     /** @var string[] Fields a provider may change itself. */
     private const PROVIDER_FIELDS = [
         'businesstype', 'legalname', 'displayname', 'legalform', 'street', 'postcode', 'city', 'country', 'email',
-        'vatstatus', 'vatid', 'vatnote', 'brandcolor',
+        'phone', 'vatstatus', 'vatid', 'vatnote', 'brandcolor',
     ];
 
     /** @var string[] Fields only admins may change. */

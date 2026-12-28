@@ -36,6 +36,9 @@ final class setup_checklist {
     /** @var string Item: first offer. */
     public const ITEM_OFFER = 'offer';
 
+    /** @var string Item: customer terms. */
+    public const ITEM_TERMS = 'terms';
+
     /** @var string Item: team. */
     public const ITEM_TEAM = 'team';
 
@@ -87,6 +90,8 @@ final class setup_checklist {
         $courseid = (int)$provider->get('courseid');
         $self = new moodle_url('/local/marketplace/setup.php', ['courseid' => $courseid]);
         $offers = self::offer_count($courseid);
+        $missing = customer_terms_text::field_names(customer_terms_text::missing($provider));
+        $standard = customer_terms::for_provider($provider)->is_standard();
         $people = count_enrolled_users(\context_course::instance($courseid));
         return [
             [
@@ -109,6 +114,16 @@ final class setup_checklist {
                 'optional' => false,
                 'url' => self::new_offer_url($courseid, $self),
                 'info' => get_string('setup_offer_count', 'local_marketplace', $offers),
+            ],
+            [
+                // The standard text needs nothing but the data customers must be given (#2658).
+                'key' => self::ITEM_TERMS,
+                'done' => $missing === [],
+                'optional' => false,
+                'url' => new moodle_url('/local/marketplace/customerterms.php', ['courseid' => $courseid]),
+                'info' => $missing !== []
+                    ? get_string('setup_terms_missing', 'local_marketplace', implode(', ', $missing))
+                    : get_string($standard ? 'setup_terms_standard' : 'setup_terms_own', 'local_marketplace'),
             ],
             [
                 'key' => self::ITEM_TEAM,

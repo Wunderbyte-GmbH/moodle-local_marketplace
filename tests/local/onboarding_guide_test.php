@@ -135,6 +135,13 @@ final class onboarding_guide_test extends \advanced_testcase {
         $next = fn(string $state): ?array => onboarding_guide::for_provider($provider, [], $state)->next();
         $this->assertSame(setup_checklist::ITEM_OFFER, $next(onboarding_service::STATE_PENDING)['key']);
         $this->add_offer($provider);
+        // The standard terms are ready once customers can be told who they book with (#2658).
+        $this->assertSame(setup_checklist::ITEM_TERMS, $next(onboarding_service::STATE_PENDING)['key']);
+        $provider->from_record((object)[
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'anna@example.com', 'phone' => '+43 1 234',
+        ]);
+        $provider->update();
         $this->assertSame(onboarding_guide::STEP_PUBLISH, $next(onboarding_service::STATE_PENDING)['key']);
         $this->assertStringContainsString('action=publish', $next(onboarding_service::STATE_READY)['url']->out(false));
 

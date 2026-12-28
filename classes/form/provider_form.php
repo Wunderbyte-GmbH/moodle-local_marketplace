@@ -111,6 +111,9 @@ class provider_form extends \moodleform {
         $mform->addRule('country', null, 'required', null, 'client');
         $mform->addElement('text', 'email', get_string('email'), ['size' => 60]);
         $mform->setType('email', PARAM_EMAIL);
+        $mform->addElement('text', 'phone', get_string('phone', 'local_marketplace'), ['size' => 30, 'maxlength' => 50]);
+        $mform->setType('phone', PARAM_TEXT);
+        $mform->addHelpButton('phone', 'phone', 'local_marketplace');
 
         $mform->addElement('header', 'vatheader', get_string('vatdata', 'local_marketplace'));
         $mform->addElement('select', 'vatstatus', get_string('vatstatus', 'local_marketplace'), [

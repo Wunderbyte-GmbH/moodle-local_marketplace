@@ -1,0 +1,426 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_marketplace\local;
+
+use local_marketplace\local\wizard\terms\skills\customer_terms_skill;
+use local_marketplace\output\customer_terms_setup;
+use local_marketplace\output\onboarding_assistant;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/**
+ * Customer terms of a provider (#2658): the standard text without gaps, the supplements, the versions and the skill.
+ *
+ * @package    local_marketplace
+ * @copyright  2026 Wunderbyte GmbH
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(customer_terms::class)]
+#[CoversClass(customer_terms_text::class)]
+#[CoversClass(customer_terms_version::class)]
+#[CoversClass(customer_terms_setup::class)]
+#[CoversClass(customer_terms_skill::class)]
+#[CoversClass(onboarding_assistant::class)]
+final class customer_terms_test extends \advanced_testcase {
+    /** @var \stdClass Contact person of the provider. */
+    private \stdClass $user;
+
+    /** @var provider A provider with all data customers must be given. */
+    private provider $provider;
+
+    /**
+     * A provider with complete data.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        // A German language pack, as small as Moodle accepts it.
+        global $CFG;
+        make_writable_directory($CFG->langotherroot . '/de');
+        file_put_contents($CFG->langotherroot . '/de/langconfig.php', "<?php\n\$string['thislanguage'] = 'Deutsch';\n");
+        get_string_manager()->reset_caches(true);
+        set_config('operator', 'Wunderbyte GmbH, Wien', 'local_marketplace');
+        $this->user = $this->getDataGenerator()->create_user();
+        $this->provider = $this->create_provider($this->user);
+    }
+
+    /**
+     * Removes the language pack.
+     */
+    protected function tearDown(): void {
+        global $CFG;
+        remove_dir($CFG->langotherroot . '/de');
+        get_string_manager()->reset_caches(true);
+        parent::tearDown();
+    }
+
+    /**
+     * Without the German language pack there is no German version, instead of an English text called German.
+     */
+    public function test_languages_of_the_site(): void {
+        global $CFG;
+        $this->assertSame(['de', 'en'], customer_terms_text::languages());
+        remove_dir($CFG->langotherroot . '/de');
+        get_string_manager()->reset_caches(true);
+        $this->assertSame(['en'], customer_terms_text::languages());
+        $this->assertSame('en', customer_terms_text::current_language());
+    }
+
+    /**
+     * Creates a provider with its contact person.
+     *
+     * @param \stdClass $user
+     * @return provider
+     */
+    private function create_provider(\stdClass $user): provider {
+        $provider = provider_service::create((int)$this->getDataGenerator()->create_course()->id, (object)[
+            'userid' => (int)$user->id, 'status' => provider::STATUS_DRAFT,
+            'legalname' => 'Muster & Töchter', 'displayname' => 'Yoga am Hof',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT', 'email' => 'anna@example.com',
+            'phone' => '+43 1 234', 'vatid' => 'ATU12345678',
+        ]);
+        contact_enrolment::sync($provider);
+        return $provider;
+    }
+
+    /**
+     * All clauses of the current version in one text.
+     *
+     * @param string $lang
+     * @return string
+     */
+    private function clauses(string $lang = 'en'): string {
+        $text = customer_terms_version::current($this->provider)->text($lang);
+        return implode("\n", array_merge(...array_column($text['sections'], 'clauses')));
+    }
+
+    /**
+     * The standard text is complete: no gap, no placeholder and no missing string is left, in both languages.
+     */
+    public function test_standard_text_has_no_gaps(): void {
+        foreach (customer_terms_text::languages() as $lang) {
+            $text = customer_terms_version::current($this->provider)->text($lang);
+            $this->assertCount(12, $text['sections']);
+            $json = json_encode($text, JSON_UNESCAPED_UNICODE);
+            $this->assertDoesNotMatchRegularExpression('/\[\[|\{\$a|\[(?!"|\{)/', $json);
+            foreach ($text['sections'] as $section) {
+                foreach ($section['clauses'] as $clause) {
+                    $this->assertDoesNotMatchRegularExpression('/[\[\]]/', $clause);
+                    $this->assertNotSame('', trim($clause));
+                }
+            }
+        }
+        $clauses = $this->clauses();
+        $this->assertStringContainsString('Muster &amp; Töchter', $clauses);
+        $this->assertStringContainsString('Hofgasse 1, 1010 Wien, Austria', $clauses);
+        $this->assertStringContainsString('+43 1 234', $clauses);
+        $this->assertStringContainsString('ATU12345678', $clauses);
+        $this->assertStringContainsString('operated by Wunderbyte GmbH, Wien', $clauses);
+        $this->assertStringContainsString('neither obliged nor willing', $clauses);
+        // The German text is German, whatever language the user has.
+        $this->assertStringContainsString('Ihr Vertragspartner ist', $this->clauses('de'));
+    }
+
+    /**
+     * The register number of a company is shown, the data of a person never.
+     */
+    public function test_register_number_of_companies_only(): void {
+        taxdata_store::save((int)$this->provider->get('id'), (object)[
+            'tin' => '12-345/6789', 'dateofbirth' => '1980-05-01', 'registrationnumber' => 'FN 1234 a',
+        ]);
+        $this->assertStringNotContainsString('FN 1234 a', $this->clauses());
+
+        $this->provider->set('businesstype', provider::BUSINESS_COMPANY);
+        $this->provider->update();
+        $clauses = $this->clauses();
+        $this->assertStringContainsString('FN 1234 a', $clauses);
+        $this->assertStringNotContainsString('12-345/6789', $clauses);
+        $this->assertStringNotContainsString('1980', $clauses);
+    }
+
+    /**
+     * Without data customers must be given there are no terms, and the checklist names what is missing.
+     */
+    public function test_missing_data(): void {
+        $this->assertSame([], customer_terms_text::missing($this->provider));
+        $this->provider->set('phone', '');
+        $this->provider->update();
+        $this->assertSame(['phone'], customer_terms_text::missing($this->provider));
+        $this->assertNull(customer_terms_version::current($this->provider));
+
+        $items = array_column(setup_checklist::items($this->provider, onboarding_service::STATE_READY), null, 'key');
+        $this->assertFalse($items['terms']['done']);
+        $this->assertStringContainsString(get_string('phone', 'local_marketplace'), $items['terms']['info']);
+
+        $this->provider->set('phone', '1');
+        $this->provider->update();
+        $items = array_column(setup_checklist::items($this->provider, onboarding_service::STATE_READY), null, 'key');
+        $this->assertTrue($items['terms']['done']);
+        $this->assertSame(get_string('setup_terms_standard', 'local_marketplace'), $items['terms']['info']);
+    }
+
+    /**
+     * Supplements appear in their sections, escaped and with links; the reset removes them.
+     */
+    public function test_supplements_and_reset(): void {
+        customer_terms::store($this->provider, [
+            'requirements' => "Ab 16 Jahren.\nNicht für Kinder <6 Jahre & <b>pünktlich</b>.",
+            'houserules' => 'Siehe https://example.com/regeln?a=1&b=2.',
+            'rental' => 1, 'rentalurl' => 'https://example.com/miete', 'substitute' => 1,
+            'disputebody' => 'Internet Ombudsstelle', 'disputeurl' => 'https://www.ombudsstelle.at',
+            'privacyurl' => 'https://example.com/privacy',
+        ]);
+        $clauses = $this->clauses();
+        $this->assertMatchesRegularExpression(
+            '~Ab 16 Jahren\.<br>\s*Nicht für Kinder &lt;6 Jahre &amp; &lt;b&gt;pünktlich&lt;/b&gt;\.~',
+            $clauses
+        );
+        $this->assertStringContainsString('<a href="https://example.com/regeln?a=1&amp;b=2">', $clauses);
+        $this->assertStringContainsString('handle rented items with care', $clauses);
+        $this->assertStringContainsString('https://example.com/miete', $clauses);
+        $this->assertStringContainsString(get_string('cterms_b7_4_always', 'local_marketplace'), $clauses);
+        $this->assertStringContainsString('Internet Ombudsstelle', $clauses);
+        $this->assertStringNotContainsString('neither obliged nor willing', $clauses);
+        $this->assertFalse(customer_terms::for_provider($this->provider)->is_standard());
+
+        // A single field changes alone.
+        customer_terms::store($this->provider, ['requirements' => '']);
+        $this->assertStringNotContainsString('Ab 16 Jahren', $this->clauses());
+        $this->assertStringContainsString('handle rented items with care', $this->clauses());
+
+        customer_terms::reset($this->provider);
+        $this->assertTrue(customer_terms::for_provider($this->provider)->is_standard());
+        $this->assertStringNotContainsString('handle rented items with care', $this->clauses());
+    }
+
+    /**
+     * A new version only when the text changes, also through the data of the provider; old versions stay as they were.
+     */
+    public function test_versions(): void {
+        $providerid = (int)$this->provider->get('id');
+        $this->assertSame(1, customer_terms_version::current($this->provider)->version);
+        $this->assertSame(1, customer_terms_version::current($this->provider)->version);
+
+        customer_terms::store($this->provider, ['requirements' => 'Ab 16 Jahren.']);
+        $this->assertSame(2, customer_terms_version::current($this->provider)->version);
+        customer_terms::store($this->provider, ['requirements' => 'Ab 16 Jahren.']);
+        $this->assertSame(2, customer_terms_version::current($this->provider)->version);
+
+        $this->provider->set('phone', '+43 999');
+        $this->provider->update();
+        $this->assertSame(3, customer_terms_version::current($this->provider)->version);
+        $this->assertSame([3, 2, 1], array_keys(customer_terms_version::history($providerid)));
+
+        $first = json_encode(customer_terms_version::get($providerid, 1)->text('en'));
+        $this->assertStringContainsString('+43 1 234', $first);
+        $this->assertStringNotContainsString('Ab 16 Jahren', $first);
+        $this->assertNull(customer_terms_version::get($providerid, 9));
+        // Each provider counts for itself.
+        $other = $this->create_provider($this->getDataGenerator()->create_user());
+        $this->assertSame(1, customer_terms_version::current($other)->version);
+    }
+
+    /**
+     * Texts and whether they are refused.
+     *
+     * @return array[]
+     */
+    public static function check_provider(): array {
+        return [
+            'plain rule' => ['requirements', 'Das Mindestalter ist 16 Jahre.', false],
+            'part of another word' => ['houserules', 'Bitte alles dauerhaft und mit ernsthaften Absichten sauber halten.', false],
+            'liability, German' => ['houserules', 'Für Garderobe wird nicht gehaftet.', true],
+            'liability, compound' => ['risknotes', 'Haftungsausschluss: Teilnahme auf eigene Gefahr.', true],
+            'liability, English' => ['risknotes', 'We are not liable for injuries.', true],
+            'cancellation' => ['obligations', 'Stornierung nur bis 48 Stunden vorher.', true],
+            'refund' => ['obligations', 'No refunds.', true],
+            'withdrawal' => ['obligations', 'Ein Rücktritt ist ausgeschlossen.', true],
+            'too long' => ['requirements', str_repeat('a', 2001), true],
+            'no web address' => ['privacyurl', 'javascript:alert(1)', true],
+            'web address' => ['privacyurl', 'https://example.com/a', false],
+            'body without website' => ['disputebody', 'Internet Ombudsstelle', true],
+        ];
+    }
+
+    /**
+     * Subjects of the fixed sections are refused, ordinary rules are not.
+     *
+     * @param string $field
+     * @param string $value
+     * @param bool $refused
+     */
+    #[DataProvider('check_provider')]
+    public function test_check(string $field, string $value, bool $refused): void {
+        $this->assertSame($refused, customer_terms::check([$field => $value]) !== []);
+        if ($refused) {
+            $this->expectException(\invalid_parameter_exception::class);
+            customer_terms::store($this->provider, [$field => $value]);
+        }
+    }
+
+    /**
+     * The page of the provider shows the state, the full text and earlier versions.
+     */
+    public function test_page(): void {
+        global $OUTPUT, $PAGE;
+        $PAGE->set_url('/local/marketplace/customerterms.php');
+        $html = $OUTPUT->render(new customer_terms_setup($this->provider));
+        $this->assertStringContainsString(get_string('customerterms_intro_standard', 'local_marketplace'), $html);
+        $this->assertStringContainsString('Your contract partner is', $html);
+        $this->assertStringNotContainsString(get_string('customerterms_older', 'local_marketplace'), $html);
+        $this->assertStringNotContainsString('action=reset', $html);
+
+        customer_terms::store($this->provider, ['requirements' => 'Ab 16 Jahren.']);
+        $html = $OUTPUT->render(new customer_terms_setup($this->provider));
+        $this->assertStringContainsString(get_string('customerterms_intro_own', 'local_marketplace'), $html);
+        $this->assertStringContainsString(get_string('customerterms_older', 'local_marketplace'), $html);
+        $this->assertStringContainsString('action=reset', $html);
+
+        $this->provider->set('phone', '');
+        $this->provider->update();
+        $html = $OUTPUT->render(new customer_terms_setup($this->provider));
+        $this->assertStringContainsString(get_string('customerterms_missing', 'local_marketplace'), $html);
+        $this->assertStringNotContainsString('Your contract partner is', $html);
+    }
+
+    /**
+     * On the page of the terms the assistant greets with the terms, not with the next step of the onboarding.
+     */
+    public function test_assistant_greets_with_the_topic(): void {
+        $guide = onboarding_guide::for_provider($this->provider, [], onboarding_service::STATE_NOTSTARTED);
+        $constructor = new \ReflectionMethod(onboarding_assistant::class, '__construct');
+        $panel = [];
+        $output = $this->createMock(\renderer_base::class);
+        $output->method('render_from_template')->willReturnCallback(function (string $name, array $data) use (&$panel): string {
+            $panel = $data;
+            return '';
+        });
+        foreach (['' => 'assistant_open', 'customerterms' => 'assistant_open_customerterms'] as $topic => $title) {
+            $assistant = (new \ReflectionClass(onboarding_assistant::class))->newInstanceWithoutConstructor();
+            $constructor->invoke($assistant, $guide, ['welcome_text' => 'Welcome'], 1, $topic);
+            $data = $assistant->export_for_template($output);
+            $this->assertSame(get_string($title, 'local_marketplace'), $data['title']);
+            $this->assertSame($topic === '', $data['reloads']);
+            $greeting = $topic === '' ? $guide->greeting() : get_string('assistant_greeting_customerterms', 'local_marketplace');
+            $this->assertSame($greeting, $panel['welcome_text']);
+        }
+    }
+
+    /**
+     * The skill, if local_wizard is installed.
+     *
+     * @return customer_terms_skill
+     */
+    private function skill(): customer_terms_skill {
+        if (!class_exists(\local_wizard\local\wizard\skill_registry::class)) {
+            $this->markTestSkipped('local_wizard is not installed.');
+        }
+        return \local_wizard\local\wizard\skill_registry::make_default()->get_skill(customer_terms_skill::NAME);
+    }
+
+    /**
+     * local_wizard accepts the skill; it runs once an admin has switched it on, because it writes.
+     */
+    public function test_assistant_finds_the_skill(): void {
+        $this->skill();
+        set_config('agent_enabled', 1, 'local_wizard');
+        $registry = \local_wizard\local\wizard\skill_registry::make_default();
+        $contract = $registry->get_skill_contract(customer_terms_skill::NAME);
+        $checked = \local_wizard\local\wizard\skill_contract_validator::validate_skill_metadata($contract);
+        $this->assertSame([], $checked['errors']);
+
+        $contextid = (int)\context_course::instance((int)$this->provider->get('courseid'))->id;
+        $evaluator = new \local_wizard\local\wizard\skill_executability_evaluator(
+            $registry,
+            new \local_wizard\local\wizard\services\security\authorization_service()
+        );
+        $state = fn(): string => $evaluator->evaluate_skill(
+            customer_terms_skill::NAME,
+            (int)$this->user->id,
+            $contextid
+        )['executable_state'];
+        $this->assertNotSame('allow', $state());
+        $setting = $registry::get_skill_toggle_setting_name(customer_terms_skill::NAME);
+        set_config($setting, 1, 'local_wizard');
+        $this->assertSame('allow', $state());
+    }
+
+    /**
+     * The assistant shows the wording first and saves it only when it is run; the page then has the new text.
+     */
+    public function test_skill_previews_and_saves(): void {
+        $skill = $this->skill();
+        $this->assertFalse($skill->is_read_only());
+        $userid = (int)$this->user->id;
+        $contextid = \context_course::instance((int)$this->provider->get('courseid'))->id;
+
+        $result = $skill->preflight(['requirements' => 'Ab 16 Jahren.', 'rental' => 'true'], $contextid, $userid);
+        $this->assertSame([], $result->issues);
+        $prepared = $result->preparedinput;
+        $preview = $skill->describe_proposed_action($prepared);
+        $this->assertSame(
+            ['Ab 16 Jahren.', get_string('yes')],
+            array_column($preview['rows'], 'value')
+        );
+        $this->assertTrue(customer_terms::for_provider($this->provider)->is_standard());
+
+        $done = $skill->execute($prepared, $contextid, $userid);
+        $this->assertSame('executed', $done['status']);
+        $this->assertSame('Ab 16 Jahren.', customer_terms::for_provider($this->provider)->get('requirements'));
+
+        // The present text is handed to the assistant, and a text can be removed.
+        $hints = implode("\n", $skill->get_dynamic_construction_hints($contextid, $userid)['guidance']);
+        $this->assertStringContainsString('Ab 16 Jahren.', $hints);
+        $result = $skill->preflight(['remove' => ['requirements', 'legalname']], $contextid, $userid);
+        $skill->execute($result->preparedinput, $contextid, $userid);
+        $values = customer_terms::for_provider($this->provider)->values();
+        $this->assertSame('', $values['requirements']);
+        $this->assertTrue($values['rental']);
+    }
+
+    /**
+     * The assistant asks instead of guessing, refuses fixed subjects and never touches the terms of somebody else.
+     */
+    public function test_skill_refuses(): void {
+        $skill = $this->skill();
+        $userid = (int)$this->user->id;
+        $contextid = \context_course::instance((int)$this->provider->get('courseid'))->id;
+        $message = static fn(array $input, int $contextid, int $userid): string =>
+            (string)($skill->preflight($input, $contextid, $userid)->issues[0]['message'] ?? '');
+
+        $this->assertSame(get_string('customerterms_skill_ask', 'local_marketplace'), $message([], $contextid, $userid));
+        $this->assertStringContainsString('haften', $message(['risknotes' => 'Wir haften nicht.'], $contextid, $userid));
+
+        // Somebody else, and the person inside the area of somebody else.
+        $noprovider = get_string('customerterms_skill_noprovider', 'local_marketplace');
+        $stranger = $this->getDataGenerator()->create_user();
+        $input = ['requirements' => 'Ab 16 Jahren.'];
+        $this->assertSame($noprovider, $message($input, $contextid, (int)$stranger->id));
+        $other = $this->create_provider($stranger);
+        $othercontext = \context_course::instance((int)$other->get('courseid'))->id;
+        $this->assertSame($noprovider, $message($input, $othercontext, $userid));
+        // Outside of a course the own area is meant.
+        $this->assertSame('', $message($input, \context_system::instance()->id, $userid));
+
+        $prepared = $input + ['providerid' => (int)$other->get('id')];
+        $this->assertSame('error', $skill->execute($prepared, $othercontext, $userid)['status']);
+        $this->assertTrue(customer_terms::for_provider($other)->is_standard());
+    }
+}

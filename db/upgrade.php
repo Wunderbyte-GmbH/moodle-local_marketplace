@@ -242,5 +242,20 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122511, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122800) {
+        // Customer terms of a provider: phone number, supplements to the standard text and its versions (#2658).
+        $table = new xmldb_table('local_marketplace_provider');
+        $field = new xmldb_field('phone', XMLDB_TYPE_CHAR, '50', null, null, null, null, 'email');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        foreach (['local_marketplace_customer_terms', 'local_marketplace_customer_terms_version'] as $name) {
+            if (!$dbman->table_exists($name)) {
+                $dbman->install_one_table_from_xmldb_file(__DIR__ . '/install.xml', $name);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026122800, 'local', 'marketplace');
+    }
+
     return true;
 }
