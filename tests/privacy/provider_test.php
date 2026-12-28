@@ -30,6 +30,7 @@ namespace local_marketplace\privacy;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use local_marketplace\local\customer_terms_acceptance;
 use local_marketplace\local\plan;
 use local_marketplace\local\provider as marketplace_provider;
 use local_marketplace\local\provider_service;
@@ -218,5 +219,35 @@ final class provider_test extends provider_testcase {
 
         provider::delete_data_for_all_users_in_context(\context_user::instance($other->id));
         $this->assertNull(signup_draft::get_for_user((int)$other->id));
+    }
+
+    /**
+     * A customer finds the accepted customer terms; after the deletion the row stays without the person.
+     */
+    public function test_accepted_customer_terms(): void {
+        $buyer = $this->getDataGenerator()->create_user();
+        $providerid = (int)$this->provider->get('id');
+        customer_terms_acceptance::record(customer_terms_acceptance::reference($providerid, 3), 55, (int)$buyer->id, time());
+
+        $contextids = provider::get_contexts_for_userid((int)$buyer->id)->get_contextids();
+        $this->assertSame([$this->context->id], array_map('intval', $contextids));
+        $userlist = new \core_privacy\local\request\userlist($this->context, 'local_marketplace');
+        provider::get_users_in_context($userlist);
+        $this->assertContains((int)$buyer->id, array_map('intval', $userlist->get_userids()));
+
+        $this->export_context_data_for_user((int)$buyer->id, $this->context, 'local_marketplace');
+        $path = [get_string('pluginname', 'local_marketplace'), get_string('customerterms', 'local_marketplace')];
+        $data = writer::with_context($this->context)->get_data($path);
+        $this->assertSame(3, $data->acceptances[0]['version']);
+        $this->assertSame(55, $data->acceptances[0]['order']);
+
+        provider::delete_data_for_user(new \core_privacy\local\request\approved_contextlist(
+            $buyer,
+            'local_marketplace',
+            [$this->context->id]
+        ));
+        $row = customer_terms_acceptance::for_order(55);
+        $this->assertSame(0, (int)$row->userid);
+        $this->assertSame(3, (int)$row->version);
     }
 }

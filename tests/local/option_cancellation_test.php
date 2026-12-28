@@ -87,7 +87,11 @@ final class option_cancellation_test extends \advanced_testcase {
             'pricecatsortorder' => 1,
         ]);
         $this->course = $this->getDataGenerator()->create_course();
-        $provider = provider_service::create((int)$this->course->id, (object)['legalname' => 'Anna']);
+        $provider = provider_service::create((int)$this->course->id, (object)[
+            'legalname' => 'Anna',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'anna@example.com', 'phone' => '+43 1 234',
+        ]);
         $provider->set('status', provider::STATUS_ACTIVE);
         $provider->update();
         payment_helper::save_payment_gateway((object)[

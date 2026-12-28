@@ -257,5 +257,14 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122800, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122801) {
+        // Acceptance of the customer terms per order (#2658).
+        $name = 'local_marketplace_customer_terms_acceptance';
+        if (!$dbman->table_exists($name)) {
+            $dbman->install_one_table_from_xmldb_file(__DIR__ . '/install.xml', $name);
+        }
+        upgrade_plugin_savepoint(true, 2026122801, 'local', 'marketplace');
+    }
+
     return true;
 }
