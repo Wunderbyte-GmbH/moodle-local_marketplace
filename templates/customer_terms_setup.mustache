@@ -1,0 +1,89 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_marketplace/customer_terms_setup
+
+    A provider sees its customer terms and adds to them (#2658).
+
+    Example context (json):
+    {
+        "courseid": 2,
+        "contextid": 20,
+        "isstandard": true,
+        "ismissing": false,
+        "missing": [],
+        "dataurl": "#",
+        "rows": [{"key": "requirements", "title": "Who can take part", "text": "From 16 years", "hastext": true}],
+        "reseturl": "#",
+        "preview": "<p>Terms</p>",
+        "publicurl": "#",
+        "hasolder": true,
+        "older": [{"name": "Version 1 of 1 December 2026", "url": "#"}]
+    }
+}}
+<div class="local_marketplace-customerterms" data-region="local_marketplace-customerterms">
+    {{^ismissing}}
+    <p class="lead">
+        {{#isstandard}}{{#str}}customerterms_intro_standard, local_marketplace{{/str}}{{/isstandard}}
+        {{^isstandard}}{{#str}}customerterms_intro_own, local_marketplace{{/str}}{{/isstandard}}
+    </p>
+    {{/ismissing}}
+
+    {{#ismissing}}
+    <div class="alert alert-warning" role="alert" data-region="local_marketplace-customerterms-missing">
+        <p>{{#str}}customerterms_missing, local_marketplace{{/str}}</p>
+        <ul class="mb-0">{{#missing}}<li>{{.}}</li>{{/missing}}</ul>
+    </div>
+    <p>
+        <a href="{{dataurl}}" class="btn btn-primary" data-action="local_marketplace-customerterms-data">{{#str}}customerterms_missing_do, local_marketplace{{/str}}</a>
+    </p>
+    {{/ismissing}}
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h3 class="h5 card-title">{{#str}}customerterms_supplements, local_marketplace{{/str}}</h3>
+            <p class="text-muted">{{#str}}customerterms_supplements_text, local_marketplace{{/str}}</p>
+            <dl class="mb-3">
+                {{#rows}}
+                <dt>{{title}}</dt>
+                <dd data-row="{{key}}">
+                    {{#hastext}}<span class="local_marketplace-pre">{{text}}</span>{{/hastext}}
+                    {{^hastext}}<span class="text-muted">{{#str}}customerterms_nothing, local_marketplace{{/str}}</span>{{/hastext}}
+                </dd>
+                {{/rows}}
+                <dt>{{#str}}customerterms_cancellation, local_marketplace{{/str}}</dt>
+                <dd><span class="text-muted">{{#str}}customerterms_cancellation_text, local_marketplace{{/str}}</span></dd>
+            </dl>
+            <button type="button" class="btn {{#isstandard}}btn-secondary{{/isstandard}}{{^isstandard}}btn-primary{{/isstandard}}" data-action="local_marketplace-customerterms-edit" data-courseid="{{courseid}}">{{#str}}customerterms_edit, local_marketplace{{/str}}</button>
+            {{^isstandard}}<a href="{{reseturl}}" class="btn btn-link">{{#str}}customerterms_reset, local_marketplace{{/str}}</a>{{/isstandard}}
+        </div>
+    </div>
+
+    {{^ismissing}}
+    <details class="mb-3" data-region="local_marketplace-customerterms-preview">
+        <summary class="fw-bold">{{#str}}customerterms_preview, local_marketplace{{/str}}</summary>
+        <div class="border rounded p-3 mt-2">{{{preview}}}</div>
+    </details>
+    <p><a href="{{publicurl}}">{{#str}}customerterms_public, local_marketplace{{/str}}</a></p>
+    {{/ismissing}}
+    {{#hasolder}}
+    <details class="mb-3">
+        <summary>{{#str}}customerterms_older, local_marketplace{{/str}}</summary>
+        <ul class="mt-2">{{#older}}<li><a href="{{url}}">{{name}}</a></li>{{/older}}</ul>
+    </details>
+    {{/hasolder}}
+</div>

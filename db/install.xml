@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/marketplace/db" VERSION="20261225" COMMENT="XMLDB file for Moodle local/marketplace"
+<XMLDB PATH="local/marketplace/db" VERSION="20261228" COMMENT="XMLDB file for Moodle local/marketplace"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -22,6 +22,7 @@
         <FIELD NAME="city" TYPE="char" LENGTH="120" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="country" TYPE="char" LENGTH="2" NOTNULL="false" SEQUENCE="false" COMMENT="ISO 3166 alpha-2"/>
         <FIELD NAME="email" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="phone" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false" COMMENT="Phone number for customers, part of the customer terms (#2658)"/>
         <FIELD NAME="vatstatus" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="standard" SEQUENCE="false" COMMENT="standard, smallbusiness or notregistered"/>
         <FIELD NAME="vatid" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="vatidvalidated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time the VAT ID was validated, 0 if not"/>
@@ -352,6 +353,46 @@
       <INDEXES>
         <INDEX NAME="disputeid" UNIQUE="true" FIELDS="disputeid"/>
         <INDEX NAME="stripepaymentid" UNIQUE="false" FIELDS="stripepaymentid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_marketplace_customer_terms" COMMENT="What a provider adds to the standard customer terms; no row while the standard text is used (#2658)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="requirements" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Requirements for taking part (B.4)"/>
+        <FIELD NAME="houserules" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="House rules of the venue (B.4)"/>
+        <FIELD NAME="obligations" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Further obligations of the customer (B.5)"/>
+        <FIELD NAME="rental" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 if the provider rents things out: adds the clause on rented items (B.5)"/>
+        <FIELD NAME="rentalurl" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Address of separate rental conditions (B.5)"/>
+        <FIELD NAME="substitute" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 if customers may always name a substitute, 0 if the offer decides (B.7)"/>
+        <FIELD NAME="risknotes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Notes on the risks of the activity (B.9)"/>
+        <FIELD NAME="disputebody" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Dispute resolution body the provider takes part in, empty if none (B.10)"/>
+        <FIELD NAME="disputeurl" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Website of that body (B.10)"/>
+        <FIELD NAME="privacyurl" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Address of the provider's own privacy notice (B.11)"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign-unique" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_marketplace_customer_terms_version" COMMENT="Every version of the customer terms of a provider as shown to customers; never changed afterwards (#2658)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="version" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="1, 2, 3 … per provider"/>
+        <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="SHA-256 of the content, to see whether the text has changed"/>
+        <FIELD NAME="content" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON: full text per language"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="providerid" TYPE="foreign" FIELDS="providerid" REFTABLE="local_marketplace_provider" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="providerid-version" UNIQUE="true" FIELDS="providerid, version"/>
       </INDEXES>
     </TABLE>
   </TABLES>

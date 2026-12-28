@@ -77,6 +77,7 @@ class provider extends persistent {
             'city' => $text,
             'country' => ['type' => PARAM_ALPHA, 'default' => '', 'null' => NULL_ALLOWED],
             'email' => ['type' => PARAM_EMAIL, 'default' => '', 'null' => NULL_ALLOWED],
+            'phone' => $text,
             'vatstatus' => [
                 'type' => PARAM_ALPHA,
                 'default' => 'standard',

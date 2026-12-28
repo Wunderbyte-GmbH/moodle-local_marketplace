@@ -19,6 +19,7 @@ namespace local_marketplace\local\wizard\onboarding\skills;
 use local_marketplace\local\onboarding_guide;
 use local_marketplace\local\wizard\engine\base_skill;
 use local_marketplace\local\wizard\engine\skill_risk_class;
+use local_marketplace\local\wizard\engine\skill_trigger_provider_interface;
 
 /**
  * Skill of the assistant: where the person stands in the provider onboarding and what comes next (#3005).
@@ -31,7 +32,7 @@ use local_marketplace\local\wizard\engine\skill_risk_class;
  * @copyright  2026 Wunderbyte GmbH
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class onboarding_status_skill extends base_skill {
+class onboarding_status_skill extends base_skill implements skill_trigger_provider_interface {
     /** @var string Name of the skill; its capability is local/marketplace:skill_marketplace_onboarding_status. */
     public const NAME = 'marketplace.onboarding_status';
 
@@ -71,7 +72,8 @@ class onboarding_status_skill extends base_skill {
             'description' => 'Show how far the person is with signing up as a provider and setting up their provider area on the '
                 . 'marketplace, and which step comes next, with its link.',
             'is' => 'Progress and next step of becoming a provider: signup, business data, payment, first offer, publishing.',
-            'not' => 'Creating or changing a booking option, or explaining why a customer cannot book one.',
+            'not' => 'Creating or changing a booking option, or explaining why a customer cannot book one; wording '
+                . 'the customer terms (marketplace.customer_terms).',
             'example_utterances' => [
                 'What do I have to do next?',
                 'How do I start selling my courses here?',
@@ -93,6 +95,18 @@ class onboarding_status_skill extends base_skill {
                 'context_scopes' => ['system', 'course', 'module'],
             ],
         ];
+    }
+
+    /**
+     * The situation the skill is for, in one sentence.
+     *
+     * @return array[]
+     */
+    public function get_message_triggers(): array {
+        return [[
+            'id' => self::NAME . '_request',
+            'description' => 'The person asks how far they are with becoming a provider, or what to do next there.',
+        ]];
     }
 
     /**

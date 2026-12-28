@@ -55,6 +55,8 @@ final class onboarding_guide {
         'setup_payment' => 'Set up online payment with Stripe. Needed for offers with a price, not for free offers.',
         'setup_offer' => 'Add the first offer: a course, a workshop or an appointment. In the provider area you can create it for '
             . 'the person if a skill for booking options is available to you.',
+        'setup_terms' => 'The customer terms are ready to use as a standard text. Only the contact data must be complete. '
+            . 'Adding own rules is optional; you can help with the wording if a skill for the customer terms is available to you.',
         'setup_team' => 'Optional: add colleagues who run offers or manage bookings.',
         'setup_publish' => 'Publish the offers, so customers can find and book them. The person confirms this on the page.',
     ];
@@ -103,6 +105,25 @@ final class onboarding_guide {
         $user = \core_user::get_user($userid);
         $cycle = $draft ? (string)$draft->get('billingcycle') : '';
         return self::for_signup(new flow($draft, $draft?->get_plan(), $user && flow::has_account($user), $cycle));
+    }
+
+    /**
+     * The provider area a person works in, seen from a context: that of the course if the person manages it, elsewhere
+     * the own one.
+     *
+     * @param int $userid
+     * @param \context $context
+     * @return provider|null Null if there is none the person manages.
+     */
+    public static function provider_for_user(int $userid, \context $context): ?provider {
+        $coursecontext = $context->get_course_context(false);
+        $provider = $coursecontext ? provider::get_by_course((int)$coursecontext->instanceid) : null;
+        if ($provider !== null) {
+            // Never fall back to the own area inside the area of somebody else.
+            return self::can_manage($provider, $userid) ? $provider : null;
+        }
+        $own = self::providers_of($userid);
+        return $own ? reset($own) : null;
     }
 
     /**

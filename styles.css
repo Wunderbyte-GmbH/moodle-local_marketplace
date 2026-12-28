@@ -307,3 +307,13 @@
         gap: 0.75rem;
     }
 }
+
+/* Customer terms (#2658). */
+.local_marketplace-pre {
+    white-space: pre-line;
+}
+
+/* Long web addresses must not widen the page on a phone. */
+.local_marketplace-terms {
+    overflow-wrap: anywhere;
+}

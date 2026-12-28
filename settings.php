@@ -68,6 +68,23 @@ if ($hassiteconfig) {
         get_string('termstext_desc', 'local_marketplace'),
         ''
     ));
+    // Data of the platform in the customer terms of the providers (#2658).
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/operator',
+        get_string('operator', 'local_marketplace'),
+        get_string('operator_desc', 'local_marketplace'),
+        '',
+        PARAM_TEXT,
+        80
+    ));
+    $settings->add(new admin_setting_configtext(
+        'local_marketplace/platformprivacyurl',
+        get_string('platformprivacyurl', 'local_marketplace'),
+        get_string('platformprivacyurl_desc', 'local_marketplace'),
+        '',
+        PARAM_URL,
+        80
+    ));
     $settings->add(new admin_setting_configtext(
         'local_marketplace/debtthreshold',
         get_string('debtthreshold', 'local_marketplace'),

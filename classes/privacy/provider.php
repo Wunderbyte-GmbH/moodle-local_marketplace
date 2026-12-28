@@ -53,6 +53,7 @@ class provider implements
             'legalname' => 'privacy:metadata:provider:legalname',
             'street' => 'privacy:metadata:provider:address',
             'email' => 'privacy:metadata:provider:email',
+            'phone' => 'privacy:metadata:provider:phone',
             'vatid' => 'privacy:metadata:provider:vatid',
         ], 'privacy:metadata:provider');
         $collection->add_database_table('local_marketplace_provider_taxdata', [
@@ -84,6 +85,12 @@ class provider implements
             'ip' => 'privacy:metadata:termsacceptance:ip',
             'timecreated' => 'privacy:metadata:termsacceptance:timecreated',
         ], 'privacy:metadata:termsacceptance');
+        $collection->add_database_table('local_marketplace_customer_terms', [
+            'usermodified' => 'privacy:metadata:customerterms:usermodified',
+        ], 'privacy:metadata:customerterms');
+        $collection->add_database_table('local_marketplace_customer_terms_version', [
+            'content' => 'privacy:metadata:customertermsversion:content',
+        ], 'privacy:metadata:customertermsversion');
         $collection->add_database_table('local_marketplace_signup', [
             'userid' => 'privacy:metadata:signup:userid',
             'firstname' => 'privacy:metadata:signup:name',
@@ -186,6 +193,7 @@ class provider implements
                 'legalname' => $record->legalname,
                 'address' => $provider->get_address_text(),
                 'email' => $record->email,
+                'phone' => $record->phone,
                 'vatid' => $record->vatid,
                 'taxdata' => $taxdata ? [
                     'tin' => $taxdata->tin,
@@ -426,6 +434,7 @@ class provider implements
         taxdata_store::delete((int)$provider->get('id'));
         $provider->set('userid', 0);
         $provider->set('email', '');
+        $provider->set('phone', '');
         $provider->update();
     }
 }

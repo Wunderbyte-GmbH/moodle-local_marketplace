@@ -63,4 +63,13 @@ $capabilities = [
             'user' => CAP_ALLOW,
         ],
     ],
+    // Skill of the assistant that writes supplements to the customer terms (#2658). Everybody holds it: the skill checks
+    // local/marketplace:manageprovider in the course of the provider, and the person confirms every change.
+    'local/marketplace:skill_marketplace_customer_terms' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'user' => CAP_ALLOW,
+        ],
+    ],
 ];
