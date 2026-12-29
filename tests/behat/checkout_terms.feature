@@ -32,3 +32,18 @@ Feature: Customers accept the terms of the provider in the checkout
     Then the "Order with obligation to pay" "button" should be enabled
     When I set the field "I accept the terms and conditions of Yoga am Hof" to ""
     Then the "Order with obligation to pay" "button" should be disabled
+
+  @javascript
+  Scenario: A free offer can be booked only after the terms of the provider are accepted
+    Given the provider area of "provider1" has the offer "Trial lesson"
+    And I log in as "customer1"
+    When I open the offer "Trial lesson"
+    And I click on "Book now" "text" in the ".price-card" "css_element"
+    Then I should see "Read the terms and conditions of Yoga am Hof" in the ".condition-bookingpolicy-form" "css_element"
+    When I follow "Continue"
+    Then I should see "Please accept the terms and conditions before you book."
+    When I click on "Read the terms and conditions of Yoga am Hof" "text"
+    Then I should see "Your contract partner is Yoga am Hof, Hofgasse 1, 1010 Wien"
+    When I set the field "I accept the terms and conditions of Yoga am Hof" to "1"
+    And I follow "Continue"
+    Then I should see "You have successfully booked Trial lesson"

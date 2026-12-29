@@ -17,7 +17,7 @@
 namespace local_marketplace\local;
 
 /**
- * Which version of the customer terms a customer accepted for which order (#2658): the proof of the provider.
+ * Which version of the customer terms a customer accepted for which order or booking (#2658): the proof of the provider.
  *
  * @package    local_marketplace
  * @copyright  2026 Wunderbyte GmbH
@@ -27,8 +27,14 @@ final class customer_terms_acceptance {
     /** @var string Database table. */
     public const TABLE = 'local_marketplace_customer_terms_acceptance';
 
+    /** @var string Accepted in the checkout, the identifier is the one of the order. */
+    public const ORDER = 'order';
+
+    /** @var string Accepted when booking a free offer without the cart, the identifier is the id in booking_answers. */
+    public const BOOKING = 'booking';
+
     /**
-     * Name of one version of the terms of one provider for the cart, which hands it back with the order.
+     * Name of one version of the terms of one provider for cart and booking, which hand it back with the order or booking.
      *
      * @param int $providerid
      * @param int $version
@@ -39,24 +45,32 @@ final class customer_terms_acceptance {
     }
 
     /**
-     * Records the acceptance for an order; the first one counts.
+     * Records the acceptance for an order or a booking; the first one counts.
      *
      * @param string $reference Reference made by {@see self::reference()}; others are ignored.
-     * @param int $identifier Identifier of the order.
+     * @param int $identifier Identifier of the order or id of the booking.
      * @param int $userid The customer.
      * @param int $time When the customer ticked the box.
+     * @param string $source self::ORDER or self::BOOKING
      */
-    public static function record(string $reference, int $identifier, int $userid, int $time): void {
+    public static function record(
+        string $reference,
+        int $identifier,
+        int $userid,
+        int $time,
+        string $source = self::ORDER
+    ): void {
         global $DB;
         if (!preg_match('/^local_marketplace:(\d+):(\d+)$/', $reference, $parts)) {
             return;
         }
-        if ($DB->record_exists(self::TABLE, ['identifier' => $identifier])) {
+        if ($DB->record_exists(self::TABLE, ['source' => $source, 'identifier' => $identifier])) {
             return;
         }
         $DB->insert_record(self::TABLE, (object)[
             'providerid' => (int)$parts[1],
             'version' => (int)$parts[2],
+            'source' => $source,
             'identifier' => $identifier,
             'userid' => $userid,
             'timeaccepted' => $time,
@@ -71,7 +85,18 @@ final class customer_terms_acceptance {
      */
     public static function for_order(int $identifier): ?\stdClass {
         global $DB;
-        return $DB->get_record(self::TABLE, ['identifier' => $identifier]) ?: null;
+        return $DB->get_record(self::TABLE, ['source' => self::ORDER, 'identifier' => $identifier]) ?: null;
+    }
+
+    /**
+     * The acceptance for a free offer booked without the cart.
+     *
+     * @param int $answerid Id in booking_answers.
+     * @return \stdClass|null
+     */
+    public static function for_booking(int $answerid): ?\stdClass {
+        global $DB;
+        return $DB->get_record(self::TABLE, ['source' => self::BOOKING, 'identifier' => $answerid]) ?: null;
     }
 
     /**

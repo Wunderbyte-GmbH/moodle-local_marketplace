@@ -95,6 +95,7 @@ class provider implements
         $collection->add_database_table(customer_terms_acceptance::TABLE, [
             'userid' => 'privacy:metadata:customertermsacceptance:userid',
             'version' => 'privacy:metadata:customertermsacceptance:version',
+            'source' => 'privacy:metadata:customertermsacceptance:source',
             'identifier' => 'privacy:metadata:customertermsacceptance:identifier',
             'timeaccepted' => 'privacy:metadata:customertermsacceptance:timeaccepted',
         ], 'privacy:metadata:customertermsacceptance');
@@ -328,7 +329,7 @@ class provider implements
                 [get_string('pluginname', 'local_marketplace'), get_string('customerterms', 'local_marketplace')],
                 (object)['acceptances' => array_map(static fn(\stdClass $row): array => [
                     'version' => (int)$row->version,
-                    'order' => (int)$row->identifier,
+                    $row->source => (int)$row->identifier,
                     'time' => \core_privacy\local\request\transform::datetime((int)$row->timeaccepted),
                 ], $rows)]
             );

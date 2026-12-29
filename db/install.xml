@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/marketplace/db" VERSION="20261228" COMMENT="XMLDB file for Moodle local/marketplace"
+<XMLDB PATH="local/marketplace/db" VERSION="2026122900" COMMENT="XMLDB file for Moodle local/marketplace"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -395,12 +395,13 @@
         <INDEX NAME="providerid-version" UNIQUE="true" FIELDS="providerid, version"/>
       </INDEXES>
     </TABLE>
-    <TABLE NAME="local_marketplace_customer_terms_acceptance" COMMENT="Which version of the customer terms a customer accepted for which order (#2658)">
+    <TABLE NAME="local_marketplace_customer_terms_acceptance" COMMENT="Which version of the customer terms a customer accepted for which order or booking (#2658)">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="providerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="version" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Version in local_marketplace_customer_terms_version"/>
-        <FIELD NAME="identifier" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Identifier of the order in local_shopping_cart"/>
+        <FIELD NAME="source" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="order" SEQUENCE="false" COMMENT="order: checkout of local_shopping_cart, booking: free offer booked without the cart"/>
+        <FIELD NAME="identifier" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Identifier of the order in local_shopping_cart or id in booking_answers"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The customer, 0 after the deletion of the personal data"/>
         <FIELD NAME="timeaccepted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the customer ticked the box"/>
       </FIELDS>
@@ -410,7 +411,7 @@
         <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="identifier" UNIQUE="true" FIELDS="identifier"/>
+        <INDEX NAME="source-identifier" UNIQUE="true" FIELDS="source, identifier"/>
       </INDEXES>
     </TABLE>
   </TABLES>
