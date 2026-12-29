@@ -47,7 +47,11 @@ final class sell_check_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
-        $this->provider = provider_service::create((int)$course->id, (object)['legalname' => 'Anna']);
+        $this->provider = provider_service::create((int)$course->id, (object)[
+            'legalname' => 'Anna',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'anna@example.com', 'phone' => '+43 1 234',
+        ]);
         $this->provider->set('status', provider::STATUS_ACTIVE);
         $this->provider->update();
         payment_helper::save_payment_gateway((object)[
@@ -89,6 +93,19 @@ final class sell_check_test extends \advanced_testcase {
 
         $this->provider->set('termsversion', '2026-12');
         $this->assertTrue(sell_check::can_sell($this->provider));
+    }
+
+    /**
+     * Without contact data there are no customer terms, so offers with a price are not sold (#2658).
+     */
+    public function test_customer_terms(): void {
+        $this->provider->set('phone', '');
+        $this->assertSame([sell_check::REASON_CUSTOMERTERMS], sell_check::reasons($this->provider));
+        $this->assertFalse(sell_check::blocks_free_offers(sell_check::reasons($this->provider)));
+
+        // Without a legal name the missing business data is the only thing to say.
+        $this->provider->set('legalname', '');
+        $this->assertSame([sell_check::REASON_BUSINESSDATA], sell_check::reasons($this->provider));
     }
 
     /**

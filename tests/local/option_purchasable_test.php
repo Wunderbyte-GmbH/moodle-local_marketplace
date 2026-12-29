@@ -56,7 +56,11 @@ final class option_purchasable_test extends \advanced_testcase {
         hook_callbacks::reset_caches();
 
         $this->course = $this->getDataGenerator()->create_course();
-        $this->provider = provider_service::create((int)$this->course->id, (object)['legalname' => 'Anna']);
+        $this->provider = provider_service::create((int)$this->course->id, (object)[
+            'legalname' => 'Anna',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'anna@example.com', 'phone' => '+43 1 234',
+        ]);
         $this->provider->set('status', provider::STATUS_ACTIVE);
         $this->provider->update();
         payment_helper::save_payment_gateway((object)[

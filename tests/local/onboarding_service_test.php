@@ -82,6 +82,8 @@ final class onboarding_service_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $this->provider = provider_service::create((int)$course->id, (object)[
             'legalname' => 'Anna Muster',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien',
+            'phone' => '+43 1 234',
             'country' => 'AT',
             'email' => 'anna@example.com',
             'userid' => $this->contact->id,

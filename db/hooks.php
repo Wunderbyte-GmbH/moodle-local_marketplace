@@ -36,6 +36,8 @@ foreach (
         'seller_legal_data',
         'seller_tax_profile',
         'booking_fee_allowed',
+        'seller_terms',
+        'seller_terms_accepted',
     ] as $name
 ) {
     $callbacks[] = [

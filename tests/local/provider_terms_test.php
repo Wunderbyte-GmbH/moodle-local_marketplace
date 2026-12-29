@@ -46,7 +46,11 @@ final class provider_terms_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
-        $this->provider = provider_service::create((int)$course->id, (object)['legalname' => 'Anna']);
+        $this->provider = provider_service::create((int)$course->id, (object)[
+            'legalname' => 'Anna',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'anna@example.com', 'phone' => '+43 1 234',
+        ]);
     }
 
     /**

@@ -51,8 +51,13 @@ final class sell_check {
     /** @var string Business data (legal name) not entered yet. */
     public const REASON_BUSINESSDATA = 'businessdata';
 
+    /** @var string Contact data that customers must be given is missing, so there are no customer terms (#2658). */
+    public const REASON_CUSTOMERTERMS = 'customerterms';
+
     /** @var string[] Reasons that concern only offers with a price: who may be paid, and how. */
-    public const PRICE_REASONS = [self::REASON_BUSINESSDATA, self::REASON_STRIPE, self::REASON_GATEWAY];
+    public const PRICE_REASONS = [
+        self::REASON_BUSINESSDATA, self::REASON_CUSTOMERTERMS, self::REASON_STRIPE, self::REASON_GATEWAY,
+    ];
 
     /**
      * Whether reasons from {@see self::reasons()} also block offers without a price.
@@ -105,6 +110,8 @@ final class sell_check {
 
         if (!$provider->has_business_data()) {
             $reasons[] = self::REASON_BUSINESSDATA;
+        } else if (customer_terms_text::missing($provider) !== []) {
+            $reasons[] = self::REASON_CUSTOMERTERMS;
         }
 
         $account = account::get_record(['id' => $provider->get('paymentaccountid')]);

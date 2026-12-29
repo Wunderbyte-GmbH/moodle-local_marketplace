@@ -69,7 +69,11 @@ final class settlement_service_test extends \advanced_testcase {
         set_config('commissionpct', '10', 'local_marketplace');
         set_config('commissionfixed', '0.50', 'local_marketplace');
         $course = $this->getDataGenerator()->create_course();
-        $this->provider = provider_service::create((int)$course->id, (object)['legalname' => 'Anna Muster', 'country' => 'AT']);
+        $this->provider = provider_service::create((int)$course->id, (object)[
+            'legalname' => 'Anna Muster',
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'anna@example.com', 'phone' => '+43 1 234',
+        ]);
         $this->provider->set('status', provider::STATUS_ACTIVE);
         $this->provider->set('transfersactive', 1);
         $this->provider->set('payoutsenabled', 1);

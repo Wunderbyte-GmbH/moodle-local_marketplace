@@ -17,12 +17,16 @@
 namespace local_marketplace;
 
 use local_marketplace\local\commission;
+use local_marketplace\local\customer_terms_acceptance;
+use local_marketplace\local\customer_terms_text;
+use local_marketplace\local\customer_terms_version;
 use local_marketplace\local\offer_visibility;
 use local_marketplace\local\plan_order;
 use local_marketplace\local\provider;
 use local_marketplace\local\provider_service;
 use local_marketplace\local\sell_check;
 use local_marketplace\local\settlement_service;
+use local_marketplace\output\customer_terms;
 use local_shopping_cart\hook\booking_fee_allowed;
 use local_shopping_cart\hook\context_costcenter;
 use local_shopping_cart\hook\fixed_item_costcenter;
@@ -31,6 +35,8 @@ use local_shopping_cart\hook\invoice_number_sequence;
 use local_shopping_cart\hook\seller_display_name;
 use local_shopping_cart\hook\seller_legal_data;
 use local_shopping_cart\hook\seller_tax_profile;
+use local_shopping_cart\hook\seller_terms;
+use local_shopping_cart\hook\seller_terms_accepted;
 use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_stripeconnect\hook\application_fee;
 use local_stripeconnect\hook\refund_application_fee;
@@ -178,6 +184,37 @@ final class hook_callbacks {
                 (string)$provider->get('vatnote')
             );
         }
+    }
+
+    /**
+     * Terms of the provider, which the customer accepts in the checkout (#2658).
+     *
+     * @param seller_terms $hook
+     */
+    public static function seller_terms(seller_terms $hook): void {
+        global $PAGE;
+        $provider = provider::get_by_paymentaccount($hook->paymentaccountid);
+        $version = $provider ? customer_terms_version::current($provider) : null;
+        if (!$version) {
+            return;
+        }
+        $providerid = (int)$provider->get('id');
+        $terms = new customer_terms($version, customer_terms_text::current_language());
+        $hook->set_terms(
+            customer_terms_acceptance::reference($providerid, $version->version),
+            $provider->get_display_name(),
+            $PAGE->get_renderer('core')->render($terms),
+            new \moodle_url('/local/marketplace/terms.php', ['provider' => $providerid, 'version' => $version->version])
+        );
+    }
+
+    /**
+     * Keeps which version of the terms the customer accepted for the order (#2658).
+     *
+     * @param seller_terms_accepted $hook
+     */
+    public static function seller_terms_accepted(seller_terms_accepted $hook): void {
+        customer_terms_acceptance::record($hook->reference, $hook->identifier, $hook->userid, $hook->timeaccepted);
     }
 
     /**

@@ -25,7 +25,9 @@
 
 // NOTE: no MOODLE_INTERNAL test here, this file may be required by behat before including /config.php.
 
+use local_marketplace\local\contact_enrolment;
 use local_marketplace\local\provider;
+use local_marketplace\local\provider_service;
 
 require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 
@@ -69,6 +71,47 @@ class behat_local_marketplace extends behat_base {
     }
 
     /**
+     * Makes a person the contact of a published provider that is paid through its own PayPal account.
+     *
+     * @Given :username is a published provider named :name
+     * @param string $username
+     * @param string $name
+     */
+    public function is_a_published_provider(string $username, string $name): void {
+        global $DB;
+        $userid = (int)$DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $course = testing_util::get_data_generator()->create_course(['fullname' => $name]);
+        $provider = provider_service::create((int)$course->id, (object)[
+            'userid' => $userid, 'status' => provider::STATUS_ACTIVE, 'legalname' => $name, 'displayname' => $name,
+            'street' => 'Hofgasse 1', 'postcode' => '1010', 'city' => 'Wien', 'country' => 'AT',
+            'email' => 'provider@example.com', 'phone' => '+43 1 234',
+        ]);
+        contact_enrolment::sync($provider);
+        \core_payment\helper::save_payment_gateway((object)[
+            'accountid' => $provider->get('paymentaccountid'),
+            'gateway' => 'paypal',
+            'enabled' => 1,
+            'config' => json_encode(['brandname' => 'Test', 'clientid' => 'Test', 'secret' => 'Test', 'environment' => 'sandbox']),
+        ]);
+    }
+
+    /**
+     * Puts an offer into the cart of a customer.
+     *
+     * @Given the offer :name is in the cart of :username
+     * @param string $name
+     * @param string $username
+     */
+    public function the_offer_is_in_the_cart_of(string $name, string $username): void {
+        global $DB;
+        $user = $DB->get_record('user', ['username' => $username], '*', MUST_EXIST);
+        $optionid = (int)$DB->get_field('booking_options', 'id', ['text' => $name], MUST_EXIST);
+        $this->set_user($user);
+        \local_shopping_cart\shopping_cart::add_item_to_cart('mod_booking', 'option', $optionid, (int)$user->id);
+        $this->set_user();
+    }
+
+    /**
      * Opens the page of an offer.
      *
      * @When I open the offer :name
@@ -91,6 +134,11 @@ class behat_local_marketplace extends behat_base {
      */
     private function create_offer(string $username, string $name, int $price): void {
         global $DB;
+        // The Behat process outlives a scenario, whose ids come back in the next one: forget what it has read.
+        \mod_booking\singleton_service::destroy_instance();
+        \local_shopping_cart\local\cartstore::reset();
+        get_fast_modinfo(0, 0, true);
+        \core_cache\factory::reset();
         $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
         $provider = provider::get_record(['userid' => $userid], MUST_EXIST);
         $courseid = (int)$provider->get('courseid');

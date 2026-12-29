@@ -22,6 +22,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use local_marketplace\local\customer_terms_acceptance;
 use local_marketplace\local\provider as marketplace_provider;
 use local_marketplace\local\signup\draft as signup_draft;
 use local_marketplace\local\taxdata_store;
@@ -91,6 +92,12 @@ class provider implements
         $collection->add_database_table('local_marketplace_customer_terms_version', [
             'content' => 'privacy:metadata:customertermsversion:content',
         ], 'privacy:metadata:customertermsversion');
+        $collection->add_database_table(customer_terms_acceptance::TABLE, [
+            'userid' => 'privacy:metadata:customertermsacceptance:userid',
+            'version' => 'privacy:metadata:customertermsacceptance:version',
+            'identifier' => 'privacy:metadata:customertermsacceptance:identifier',
+            'timeaccepted' => 'privacy:metadata:customertermsacceptance:timeaccepted',
+        ], 'privacy:metadata:customertermsacceptance');
         $collection->add_database_table('local_marketplace_signup', [
             'userid' => 'privacy:metadata:signup:userid',
             'firstname' => 'privacy:metadata:signup:name',
@@ -135,6 +142,15 @@ class provider implements
               WHERE ta.userid = :userid',
             ['courselevel' => CONTEXT_COURSE, 'userid' => $userid]
         );
+        // Provider courses whose customer terms the user accepted with an order.
+        $contextlist->add_from_sql(
+            'SELECT ctx.id
+               FROM {local_marketplace_customer_terms_acceptance} ca
+               JOIN {local_marketplace_provider} p ON p.id = ca.providerid
+               JOIN {context} ctx ON ctx.instanceid = p.courseid AND ctx.contextlevel = :courselevel
+              WHERE ca.userid = :userid',
+            ['courselevel' => CONTEXT_COURSE, 'userid' => $userid]
+        );
         // The user's own signup draft lives in the user context.
         $contextlist->add_from_sql(
             'SELECT ctx.id
@@ -177,6 +193,14 @@ class provider implements
               WHERE p.courseid = :courseid AND ta.userid > 0',
             ['courseid' => $context->instanceid]
         );
+        $userlist->add_from_sql(
+            'userid',
+            'SELECT ca.userid
+               FROM {local_marketplace_customer_terms_acceptance} ca
+               JOIN {local_marketplace_provider} p ON p.id = ca.providerid
+              WHERE p.courseid = :courseid AND ca.userid > 0',
+            ['courseid' => $context->instanceid]
+        );
     }
 
     /**
@@ -207,6 +231,7 @@ class provider implements
             self::export_disputes($userid, (int)$record->id, \context::instance_by_id($context));
         }
         self::export_terms_acceptances($userid, $contextlist->get_contextids());
+        self::export_customer_terms($userid, $contextlist->get_contextids());
         self::export_signup_draft($userid, $contextlist->get_contextids());
     }
 
@@ -285,6 +310,32 @@ class provider implements
     }
 
     /**
+     * Exports the customer terms the user accepted with orders (#2658).
+     *
+     * @param int $userid
+     * @param int[] $contextids
+     */
+    private static function export_customer_terms(int $userid, array $contextids): void {
+        foreach ($contextids as $contextid) {
+            $context = \context::instance_by_id($contextid, IGNORE_MISSING);
+            $provider = $context && $context->contextlevel == CONTEXT_COURSE
+                ? marketplace_provider::get_by_course((int)$context->instanceid) : null;
+            $rows = $provider ? customer_terms_acceptance::of_user($userid, (int)$provider->get('id')) : [];
+            if (!$rows) {
+                continue;
+            }
+            writer::with_context($context)->export_data(
+                [get_string('pluginname', 'local_marketplace'), get_string('customerterms', 'local_marketplace')],
+                (object)['acceptances' => array_map(static fn(\stdClass $row): array => [
+                    'version' => (int)$row->version,
+                    'order' => (int)$row->identifier,
+                    'time' => \core_privacy\local\request\transform::datetime((int)$row->timeaccepted),
+                ], $rows)]
+            );
+        }
+    }
+
+    /**
      * Exports the requests to contest a dispute the user made, with the evidence (#2651).
      *
      * @param int $userid
@@ -332,6 +383,7 @@ class provider implements
         if ($provider) {
             self::anonymise($provider);
             self::anonymise_acceptances(['providerid' => (int)$provider->get('id')]);
+            customer_terms_acceptance::anonymise(['providerid' => (int)$provider->get('id')]);
         }
     }
 
@@ -359,6 +411,7 @@ class provider implements
                 ? marketplace_provider::get_by_course((int)$context->instanceid) : null;
             if ($provider) {
                 self::anonymise_acceptances(['providerid' => (int)$provider->get('id'), 'userid' => $userid]);
+                customer_terms_acceptance::anonymise(['providerid' => (int)$provider->get('id'), 'userid' => $userid]);
             }
         }
     }
@@ -386,7 +439,9 @@ class provider implements
         }
         if ($provider) {
             foreach ($userlist->get_userids() as $userid) {
-                self::anonymise_acceptances(['providerid' => (int)$provider->get('id'), 'userid' => (int)$userid]);
+                $conditions = ['providerid' => (int)$provider->get('id'), 'userid' => (int)$userid];
+                self::anonymise_acceptances($conditions);
+                customer_terms_acceptance::anonymise($conditions);
             }
         }
     }

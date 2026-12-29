@@ -34,6 +34,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 #[CoversClass(customer_terms::class)]
 #[CoversClass(customer_terms_text::class)]
 #[CoversClass(customer_terms_version::class)]
+#[CoversClass(customer_terms_acceptance::class)]
 #[CoversClass(customer_terms_setup::class)]
 #[CoversClass(customer_terms_skill::class)]
 #[CoversClass(onboarding_assistant::class)]
@@ -298,6 +299,49 @@ final class customer_terms_test extends \advanced_testcase {
         $html = $OUTPUT->render(new customer_terms_setup($this->provider));
         $this->assertStringContainsString(get_string('customerterms_missing', 'local_marketplace'), $html);
         $this->assertStringNotContainsString('Your contract partner is', $html);
+    }
+
+    /**
+     * The cart gets the current version, and the acceptance is kept with the order, the first one only.
+     */
+    public function test_checkout(): void {
+        $accountid = (int)$this->provider->get('paymentaccountid');
+        $providerid = (int)$this->provider->get('id');
+        $ask = static function (int $accountid): ?array {
+            $hook = new \local_shopping_cart\hook\seller_terms($accountid);
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            return $hook->get_terms();
+        };
+        $terms = $ask($accountid);
+        $this->assertSame('Yoga am Hof', $terms['sellername']);
+        $this->assertStringContainsString('Muster &amp; Töchter', $terms['html']);
+        $this->assertStringContainsString('version=1', $terms['url']);
+        customer_terms::store($this->provider, ['requirements' => 'Ab 16 Jahren.']);
+        $second = $ask($accountid);
+        $this->assertNotSame($terms['reference'], $second['reference']);
+        $this->assertNull($ask($accountid + 1000));
+
+        $accept = static fn(string $reference, int $order, int $userid) => \core\di::get(\core\hook\manager::class)->dispatch(
+            new \local_shopping_cart\hook\seller_terms_accepted($reference, $order, $userid, 1000)
+        );
+        $buyer = $this->getDataGenerator()->create_user();
+        $accept($second['reference'], 77, (int)$buyer->id);
+        $accept($terms['reference'], 77, (int)$buyer->id);
+        $accept('other_plugin:1', 78, (int)$buyer->id);
+        $row = customer_terms_acceptance::for_order(77);
+        $this->assertSame([$providerid, 2, (int)$buyer->id, 1000], [
+            (int)$row->providerid, (int)$row->version, (int)$row->userid, (int)$row->timeaccepted,
+        ]);
+        $this->assertNull(customer_terms_acceptance::for_order(78));
+        $this->assertStringContainsString(
+            'Ab 16 Jahren.',
+            json_encode(customer_terms_version::get($providerid, (int)$row->version)->text('en'))
+        );
+
+        // Without contact data there are no terms to accept.
+        $this->provider->set('phone', '');
+        $this->provider->update();
+        $this->assertNull($ask($accountid));
     }
 
     /**
