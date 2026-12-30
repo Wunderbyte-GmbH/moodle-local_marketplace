@@ -41,6 +41,7 @@ use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_stripeconnect\hook\application_fee;
 use local_stripeconnect\hook\refund_application_fee;
 use local_stripeconnect\local\account_settings;
+use mod_booking\hook\accepted_terms;
 use mod_booking\hook\booking_policy;
 use mod_booking\hook\booking_policy_accepted;
 use mod_booking\hook\option_cancel_refund;
@@ -206,7 +207,7 @@ final class hook_callbacks {
             customer_terms_acceptance::reference($providerid, $version->version),
             $provider->get_display_name(),
             $PAGE->get_renderer('core')->render($terms),
-            new \moodle_url('/local/marketplace/terms.php', ['provider' => $providerid, 'version' => $version->version])
+            customer_terms_acceptance::url($providerid, $version->version)
         );
     }
 
@@ -273,6 +274,22 @@ final class hook_callbacks {
             $hook->timeaccepted,
             customer_terms_acceptance::BOOKING
         );
+    }
+
+    /**
+     * Link to the accepted version of the terms for the booking confirmation (#2658).
+     *
+     * @param accepted_terms $hook
+     */
+    public static function accepted_terms(accepted_terms $hook): void {
+        $acceptance = customer_terms_acceptance::for_offer($hook->optionid, $hook->userid);
+        $provider = $acceptance ? provider::get_record(['id' => $acceptance->providerid]) : false;
+        if ($provider) {
+            $hook->set_terms(
+                get_string('cterms_title', 'local_marketplace', $provider->get_display_name()),
+                customer_terms_acceptance::url((int)$acceptance->providerid, (int)$acceptance->version)
+            );
+        }
     }
 
     /**

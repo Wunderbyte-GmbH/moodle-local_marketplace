@@ -401,6 +401,106 @@ final class customer_terms_test extends \advanced_testcase {
     }
 
     /**
+     * The booking confirmation links the version the customer accepted, not the current one.
+     */
+    public function test_link_in_confirmation(): void {
+        global $DB;
+        $providerid = (int)$this->provider->get('id');
+        $buyer = (int)$this->getDataGenerator()->create_user()->id;
+        $link = static function (int $optionid, int $userid): ?string {
+            $hook = new \mod_booking\hook\accepted_terms($optionid, $userid);
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            return $hook->get_url() ? $hook->get_title() . ' ' . $hook->get_url()->out(false) : null;
+        };
+        $expected = static fn(int $version): string => 'Terms and conditions of Yoga am Hof '
+            . (new \moodle_url('/local/marketplace/terms.php', ['provider' => $providerid, 'version' => $version]))->out(false);
+        $accept = static fn(int $version, int $identifier, int $time, string $source) => customer_terms_acceptance::record(
+            customer_terms_acceptance::reference($providerid, $version),
+            $identifier,
+            $buyer,
+            $time,
+            $source
+        );
+        $this->assertNull($link(11, $buyer));
+
+        // Offer 11 was paid with order 501, offer 12 is free. The numbers of an order and a booking may be the same.
+        $DB->insert_record('local_shopping_cart_history', (object)[
+            'userid' => $buyer, 'itemid' => 11, 'itemname' => 'Yoga', 'price' => 20, 'currency' => 'EUR',
+            'componentname' => 'mod_booking', 'area' => 'option', 'identifier' => 501, 'payment' => 'paypal',
+            'paymentstatus' => 0, 'usermodified' => $buyer, 'timecreated' => 1, 'timemodified' => 1,
+        ]);
+        $answer = static fn(int $optionid): int => (int)$DB->insert_record('booking_answers', (object)[
+            'bookingid' => 1, 'userid' => $buyer, 'optionid' => $optionid, 'timemodified' => 1, 'timecreated' => 1,
+            'waitinglist' => 0,
+        ]);
+        $first = $answer(12);
+        $accept(1, 501, 1000, customer_terms_acceptance::ORDER);
+        $accept(2, $first, 1000, customer_terms_acceptance::BOOKING);
+        $accept(9, 501, 5000, customer_terms_acceptance::BOOKING);
+        $this->assertSame($expected(1), $link(11, $buyer));
+        $this->assertSame($expected(2), $link(12, $buyer));
+
+        // Booked again later, under a newer version.
+        $accept(3, $answer(12), 2000, customer_terms_acceptance::BOOKING);
+        $this->assertSame($expected(3), $link(12, $buyer));
+        $this->assertNull($link(12, (int)$this->getDataGenerator()->create_user()->id));
+        $this->assertNull($link(13, $buyer));
+    }
+
+    /**
+     * From the tick to the message: the confirmation of a free offer links the accepted terms.
+     */
+    public function test_confirmation_message(): void {
+        global $DB;
+        // Only offers of published providers can be booked.
+        $this->provider->set('status', provider::STATUS_ACTIVE);
+        $this->provider->update();
+        \local_marketplace\hook_callbacks::reset_caches();
+        \mod_booking\singleton_service::destroy_instance();
+        $rule = \mod_booking\booking_rules\rules\templates\ruletemplate_bookingoption_booked::return_template();
+        unset($rule->id);
+        $DB->insert_record('booking_rules', $rule);
+        \mod_booking\booking_rules\booking_rules::$rules = [];
+
+        $courseid = (int)$this->provider->get('courseid');
+        /** @var \mod_booking_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_booking');
+        $booking = $this->getDataGenerator()->create_module('booking', ['course' => $courseid]);
+        $optionid = (int)$generator->create_option((object)[
+            'bookingid' => $booking->id, 'text' => 'Trial', 'courseid' => 0,
+        ])->id;
+        $buyer = $this->getDataGenerator()->create_and_enrol(get_course($courseid), 'student');
+        $this->setUser($buyer);
+        $reference = customer_terms_acceptance::reference((int)$this->provider->get('id'), 1);
+        $form = new \mod_booking\form\condition\bookingpolicy_form(null, null, 'post', '', [], true, (
+            \mod_booking\form\condition\bookingpolicy_form::mock_ajax_submit([
+                'id' => $optionid, 'policy_checkbox' => 1, 'policyshown' => $reference,
+            ])
+        ), true);
+        $this->assertTrue($form->is_validated());
+        $form->process_dynamic_submission();
+        // The first call asks for the confirmation, the second one books.
+        \mod_booking\booking_bookit::bookit('option', $optionid, (int)$buyer->id);
+        \mod_booking\booking_bookit::bookit('option', $optionid, (int)$buyer->id);
+
+        // New terms before the message is sent do not change what applies to this booking.
+        customer_terms::store($this->provider, ['requirements' => 'From 16 years.']);
+        $this->assertSame(2, customer_terms_version::current($this->provider)->version);
+        $this->setAdminUser();
+        $sink = $this->redirectMessages();
+        ob_start();
+        $this->runAdhocTasks();
+        ob_end_clean();
+        $messages = array_values(array_filter(
+            $sink->get_messages(),
+            fn($message) => (int)$message->useridto === (int)$buyer->id
+        ));
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('Terms and conditions of Yoga am Hof</a>', $messages[0]->fullmessagehtml);
+        $this->assertStringContainsString('version=1"', $messages[0]->fullmessagehtml);
+    }
+
+    /**
      * On the page of the terms the assistant greets with the terms, not with the next step of the onboarding.
      */
     public function test_assistant_greets_with_the_topic(): void {
