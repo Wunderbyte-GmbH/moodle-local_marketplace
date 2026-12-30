@@ -41,6 +41,8 @@ use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_stripeconnect\hook\application_fee;
 use local_stripeconnect\hook\refund_application_fee;
 use local_stripeconnect\local\account_settings;
+use mod_booking\hook\booking_policy;
+use mod_booking\hook\booking_policy_accepted;
 use mod_booking\hook\option_cancel_refund;
 use mod_booking\hook\option_purchasable;
 use mod_booking\hook\restrict_options;
@@ -217,6 +219,62 @@ final class hook_callbacks {
         customer_terms_acceptance::record($hook->reference, $hook->identifier, $hook->userid, $hook->timeaccepted);
     }
 
+    /** @var array<int, array{provider: provider, version: customer_terms_version}|null> Current terms per course. */
+    private static array $customerterms = [];
+
+    /**
+     * Terms of the provider for offers that are booked without the cart, because they cost nothing (#2658).
+     *
+     * Offers with a price show them in the checkout. A provider whose contact data is incomplete has no terms.
+     *
+     * @param booking_policy $hook
+     */
+    public static function booking_policy(booking_policy $hook): void {
+        if (!$hook->bookeddirectly) {
+            return;
+        }
+        $courseid = provider_service::course_of_item('mod_booking', 'option', $hook->optionid, $hook->context);
+        if (!$courseid) {
+            return;
+        }
+        if (!array_key_exists($courseid, self::$customerterms)) {
+            $provider = provider::get_by_course($courseid);
+            $version = $provider ? customer_terms_version::current($provider) : null;
+            self::$customerterms[$courseid] = $version ? ['provider' => $provider, 'version' => $version] : null;
+        }
+        if (!self::$customerterms[$courseid]) {
+            return;
+        }
+        ['provider' => $provider, 'version' => $version] = self::$customerterms[$courseid];
+        $name = $provider->get_display_name();
+        $hook->set_policy(
+            customer_terms_acceptance::reference((int)$provider->get('id'), $version->version),
+            get_string('cterms_read', 'local_marketplace', $name),
+            get_string('cterms_accept', 'local_marketplace', $name),
+            static function () use ($version): string {
+                global $PAGE;
+                return $PAGE->get_renderer('core')->render(
+                    new customer_terms($version, customer_terms_text::current_language())
+                );
+            }
+        );
+    }
+
+    /**
+     * Keeps which version of the terms the customer accepted when booking a free offer (#2658).
+     *
+     * @param booking_policy_accepted $hook
+     */
+    public static function booking_policy_accepted(booking_policy_accepted $hook): void {
+        customer_terms_acceptance::record(
+            $hook->reference,
+            $hook->answerid,
+            $hook->userid,
+            $hook->timeaccepted,
+            customer_terms_acceptance::BOOKING
+        );
+    }
+
     /**
      * The platform booking fee is only charged for providers paid through the platform (Express);
      * with own PayPal it would reach the provider.
@@ -358,6 +416,7 @@ final class hook_callbacks {
      */
     public static function reset_caches(): void {
         self::$sellreasons = [];
+        self::$customerterms = [];
         offer_visibility::reset_caches();
     }
 }

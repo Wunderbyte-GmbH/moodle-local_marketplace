@@ -345,6 +345,62 @@ final class customer_terms_test extends \advanced_testcase {
     }
 
     /**
+     * A free offer that is booked without the cart asks for the terms, and the acceptance is kept with the booking.
+     */
+    public function test_free_offer(): void {
+        \local_marketplace\hook_callbacks::reset_caches();
+        $courseid = (int)$this->provider->get('courseid');
+        $providerid = (int)$this->provider->get('id');
+        /** @var \mod_booking_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_booking');
+        $option = function (int $courseid) use ($generator): \mod_booking\booking_option_settings {
+            $booking = $this->getDataGenerator()->create_module('booking', ['course' => $courseid]);
+            $record = $generator->create_option((object)['bookingid' => $booking->id, 'text' => 'Trial', 'courseid' => 0]);
+            return \mod_booking\singleton_service::get_instance_of_booking_option_settings($record->id);
+        };
+        $settings = $option($courseid);
+        $ask = static function (\mod_booking\booking_option_settings $settings, bool $directly) {
+            $hook = new \mod_booking\hook\booking_policy(
+                (int)$settings->id,
+                \context_module::instance($settings->cmid),
+                0,
+                $directly
+            );
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            return $hook;
+        };
+        $hook = $ask($settings, true);
+        $this->assertSame(customer_terms_acceptance::reference($providerid, 1), $hook->get_reference());
+        $this->assertStringContainsString('Yoga am Hof', $hook->get_label());
+        $this->assertStringContainsString('Muster &amp; Töchter', $hook->get_content());
+        // In the cart the checkout asks; offers outside of provider courses have no terms.
+        $this->assertFalse($ask($settings, false)->has_policy());
+        $this->assertFalse($ask($option((int)$this->getDataGenerator()->create_course()->id), true)->has_policy());
+
+        // An order and a booking may have the same number.
+        $buyer = $this->getDataGenerator()->create_user();
+        customer_terms_acceptance::record($hook->get_reference(), 77, (int)$buyer->id, 500);
+        \core\di::get(\core\hook\manager::class)->dispatch(new \mod_booking\hook\booking_policy_accepted(
+            $hook->get_reference(),
+            (int)$settings->id,
+            77,
+            (int)$buyer->id,
+            1000
+        ));
+        $row = customer_terms_acceptance::for_booking(77);
+        $this->assertSame([$providerid, 1, (int)$buyer->id, 1000], [
+            (int)$row->providerid, (int)$row->version, (int)$row->userid, (int)$row->timeaccepted,
+        ]);
+        $this->assertSame(500, (int)customer_terms_acceptance::for_order(77)->timeaccepted);
+
+        // Without contact data there are no terms; the free offer stays bookable.
+        $this->provider->set('phone', '');
+        $this->provider->update();
+        \local_marketplace\hook_callbacks::reset_caches();
+        $this->assertFalse($ask($settings, true)->has_policy());
+    }
+
+    /**
      * On the page of the terms the assistant greets with the terms, not with the next step of the onboarding.
      */
     public function test_assistant_greets_with_the_topic(): void {

@@ -266,5 +266,23 @@ function xmldb_local_marketplace_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122801, 'local', 'marketplace');
     }
 
+    if ($oldversion < 2026122900) {
+        // The customer terms are also accepted for free offers, which are booked without an order (#2658).
+        $table = new xmldb_table('local_marketplace_customer_terms_acceptance');
+        $index = new xmldb_index('identifier', XMLDB_INDEX_UNIQUE, ['identifier']);
+        if ($dbman->index_exists($table, $index)) {
+            $dbman->drop_index($table, $index);
+        }
+        $field = new xmldb_field('source', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'order', 'version');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('source-identifier', XMLDB_INDEX_UNIQUE, ['source', 'identifier']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026122900, 'local', 'marketplace');
+    }
+
     return true;
 }
