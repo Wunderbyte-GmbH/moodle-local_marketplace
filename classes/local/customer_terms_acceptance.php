@@ -45,6 +45,17 @@ final class customer_terms_acceptance {
     }
 
     /**
+     * Public page with one version of the terms.
+     *
+     * @param int $providerid
+     * @param int $version
+     * @return \moodle_url
+     */
+    public static function url(int $providerid, int $version): \moodle_url {
+        return new \moodle_url('/local/marketplace/terms.php', ['provider' => $providerid, 'version' => $version]);
+    }
+
+    /**
      * Records the acceptance for an order or a booking; the first one counts.
      *
      * @param string $reference Reference made by {@see self::reference()}; others are ignored.
@@ -97,6 +108,39 @@ final class customer_terms_acceptance {
     public static function for_booking(int $answerid): ?\stdClass {
         global $DB;
         return $DB->get_record(self::TABLE, ['source' => self::BOOKING, 'identifier' => $answerid]) ?: null;
+    }
+
+    /**
+     * The latest acceptance of a customer for an offer, with an order or with the booking of a free offer.
+     *
+     * @param int $optionid Booking option id.
+     * @param int $userid
+     * @return \stdClass|null
+     */
+    public static function for_offer(int $optionid, int $userid): ?\stdClass {
+        global $DB;
+        $records = $DB->get_records_sql(
+            "SELECT a.*
+               FROM {local_marketplace_customer_terms_acceptance} a
+              WHERE a.userid = :userid
+                    AND ((a.source = :order AND EXISTS (
+                            SELECT 1
+                              FROM {local_shopping_cart_history} h
+                             WHERE h.identifier = a.identifier AND h.userid = a.userid AND h.itemid = :itemid
+                                   AND h.componentname = :component AND h.area = :area))
+                         OR (a.source = :booking AND EXISTS (
+                            SELECT 1
+                              FROM {booking_answers} ba
+                             WHERE ba.id = a.identifier AND ba.userid = a.userid AND ba.optionid = :optionid)))
+           ORDER BY a.timeaccepted DESC, a.id DESC",
+            [
+                'userid' => $userid, 'order' => self::ORDER, 'itemid' => $optionid, 'component' => 'mod_booking',
+                'area' => 'option', 'booking' => self::BOOKING, 'optionid' => $optionid,
+            ],
+            0,
+            1
+        );
+        return reset($records) ?: null;
     }
 
     /**

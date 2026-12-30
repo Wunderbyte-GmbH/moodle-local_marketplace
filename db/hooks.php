@@ -74,3 +74,7 @@ $callbacks[] = [
     'hook' => \mod_booking\hook\booking_policy_accepted::class,
     'callback' => [\local_marketplace\hook_callbacks::class, 'booking_policy_accepted'],
 ];
+$callbacks[] = [
+    'hook' => \mod_booking\hook\accepted_terms::class,
+    'callback' => [\local_marketplace\hook_callbacks::class, 'accepted_terms'],
+];
